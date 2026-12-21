@@ -110,12 +110,61 @@
   "codexPoolName": "名前",
   "codexPoolDefaultName": "ChatGPT プール",
   "codexPoolModels": "モデル",
-  "codexPoolModelsHint": "カンマ区切り。例：gpt-5.6-luna。Free アカウントは一部のモデルのみ使えます。",
   "codexPoolStrategy": "振り分け方",
   "codexPoolStrategyAuto": "残り枠が多い順",
   "codexPoolStrategyRoundRobin": "順番に使う",
   "codexPoolStrategyOrdered": "順番どおり。使えないときに次へ",
   "codexPoolUseAll": "有効なすべてのアカウント",
   "codexPoolMembers": "プールのアカウント",
-  "codexPoolNeedModel": "モデルを 1 つ以上入力してください"
+  "codexPoolNeedModel": "モデルを 1 つ以上入力してください",
+  "codexPoolFetchModels": "上流からモデルを取得",
+  "codexPoolRefetchModels": "再取得",
+  "codexPoolFetchingModels": "上流にモデルを問い合わせ中…",
+  "codexPoolModelsFailed": "モデルを取得できませんでした：{reason}",
+  "@codexPoolModelsFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolModelAccounts": "{total} 件中 {count} 件のアカウントで利用可",
+  "@codexPoolModelAccounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolModelMissing": "上流のカタログにありません",
+  "codexPoolShowHidden": "非表示モデルを表示（{count}）",
+  "@codexPoolShowHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolHideHidden": "非表示モデルを隠す",
+  "codexPoolModelsFromUpstream": "プールのアカウントの上流カタログから選びます。すべてのアカウントで使えるモデルが初期選択されます。",
+  "codexPoolModelsSomeFailed": "{emails} のカタログを読めませんでした",
+  "@codexPoolModelsSomeFailed": {
+    "placeholders": {
+      "emails": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolNoAccountsForModels": "先にアカウントを読み込むと上流モデルを取得できます",
+  "codexPoolContext": "コンテキスト {thousands}K",
+  "@codexPoolContext": {
+    "placeholders": {
+      "thousands": {
+        "type": "int"
+      }
+    }
+  }
 }

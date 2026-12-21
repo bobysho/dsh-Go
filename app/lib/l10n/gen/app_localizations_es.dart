@@ -8300,10 +8300,6 @@ class L10nEs extends L10n {
   String get codexPoolModels => 'Modelos';
 
   @override
-  String get codexPoolModelsHint =>
-      'Separados por comas, p. ej. gpt-5.6-luna. Las cuentas Free solo pueden usar algunos modelos.';
-
-  @override
   String get codexPoolStrategy => 'Reparto';
 
   @override
@@ -8323,6 +8319,53 @@ class L10nEs extends L10n {
 
   @override
   String get codexPoolNeedModel => 'Añade al menos un modelo';
+
+  @override
+  String get codexPoolFetchModels => 'Obtener modelos del origen';
+
+  @override
+  String get codexPoolRefetchModels => 'Volver a obtener';
+
+  @override
+  String get codexPoolFetchingModels => 'Pidiendo los modelos al origen…';
+
+  @override
+  String codexPoolModelsFailed(String reason) {
+    return 'No se pudieron obtener los modelos: $reason';
+  }
+
+  @override
+  String codexPoolModelAccounts(int count, int total) {
+    return 'Disponible en $count/$total cuentas';
+  }
+
+  @override
+  String get codexPoolModelMissing => 'No está en el catálogo del origen';
+
+  @override
+  String codexPoolShowHidden(int count) {
+    return 'Mostrar modelos ocultos ($count)';
+  }
+
+  @override
+  String get codexPoolHideHidden => 'Ocultar modelos ocultos';
+
+  @override
+  String get codexPoolModelsFromUpstream =>
+      'Elige del catálogo de las cuentas del grupo; por defecto se marcan los modelos que todas pueden usar.';
+
+  @override
+  String codexPoolModelsSomeFailed(String emails) {
+    return 'No se pudo leer el catálogo de $emails';
+  }
+
+  @override
+  String get codexPoolNoAccountsForModels => 'Importa cuentas primero para obtener los modelos';
+
+  @override
+  String codexPoolContext(int thousands) {
+    return 'Contexto de ${thousands}K';
+  }
 
   @override
   String get commonCancel => 'Cancelar';

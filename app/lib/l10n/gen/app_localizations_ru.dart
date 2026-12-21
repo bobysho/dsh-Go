@@ -8647,10 +8647,6 @@ class L10nRu extends L10n {
   String get codexPoolModels => 'Модели';
 
   @override
-  String get codexPoolModelsHint =>
-      'Через запятую, например gpt-5.6-luna. Бесплатным аккаунтам доступны не все модели.';
-
-  @override
   String get codexPoolStrategy => 'Распределение';
 
   @override
@@ -8670,6 +8666,53 @@ class L10nRu extends L10n {
 
   @override
   String get codexPoolNeedModel => 'Укажите хотя бы одну модель';
+
+  @override
+  String get codexPoolFetchModels => 'Получить модели из источника';
+
+  @override
+  String get codexPoolRefetchModels => 'Получить снова';
+
+  @override
+  String get codexPoolFetchingModels => 'Запрашиваем модели у источника…';
+
+  @override
+  String codexPoolModelsFailed(String reason) {
+    return 'Не удалось получить модели: $reason';
+  }
+
+  @override
+  String codexPoolModelAccounts(int count, int total) {
+    return 'Доступна $count из $total аккаунтов';
+  }
+
+  @override
+  String get codexPoolModelMissing => 'Нет в каталоге источника';
+
+  @override
+  String codexPoolShowHidden(int count) {
+    return 'Показать скрытые модели ($count)';
+  }
+
+  @override
+  String get codexPoolHideHidden => 'Скрыть скрытые модели';
+
+  @override
+  String get codexPoolModelsFromUpstream =>
+      'Выбор из каталога аккаунтов пула; по умолчанию отмечены модели, доступные всем аккаунтам.';
+
+  @override
+  String codexPoolModelsSomeFailed(String emails) {
+    return 'Не удалось прочитать каталог: $emails';
+  }
+
+  @override
+  String get codexPoolNoAccountsForModels => 'Сначала импортируйте аккаунты, чтобы получить модели';
+
+  @override
+  String codexPoolContext(int thousands) {
+    return 'Контекст ${thousands}K';
+  }
 
   @override
   String get commonCancel => 'Отмена';

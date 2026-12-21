@@ -110,12 +110,61 @@
   "codexPoolName": "Name",
   "codexPoolDefaultName": "ChatGPT pool",
   "codexPoolModels": "Models",
-  "codexPoolModelsHint": "Comma-separated, e.g. gpt-5.6-luna. Free accounts can use only some models.",
   "codexPoolStrategy": "How requests are spread",
   "codexPoolStrategyAuto": "Most quota left first",
   "codexPoolStrategyRoundRobin": "Take turns",
   "codexPoolStrategyOrdered": "In order; the next one when the first cannot serve",
   "codexPoolUseAll": "Every enabled account",
   "codexPoolMembers": "Accounts in the pool",
-  "codexPoolNeedModel": "Add at least one model"
+  "codexPoolNeedModel": "Add at least one model",
+  "codexPoolFetchModels": "Get models from upstream",
+  "codexPoolRefetchModels": "Fetch again",
+  "codexPoolFetchingModels": "Asking the upstream for models…",
+  "codexPoolModelsFailed": "Could not get models: {reason}",
+  "@codexPoolModelsFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolModelAccounts": "Usable by {count}/{total} accounts",
+  "@codexPoolModelAccounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolModelMissing": "Not in the upstream catalog",
+  "codexPoolShowHidden": "Show hidden models ({count})",
+  "@codexPoolShowHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolHideHidden": "Hide hidden models",
+  "codexPoolModelsFromUpstream": "Pick from the pool accounts' upstream catalog; models every account can use are ticked by default.",
+  "codexPoolModelsSomeFailed": "Could not read the catalog of {emails}",
+  "@codexPoolModelsSomeFailed": {
+    "placeholders": {
+      "emails": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolNoAccountsForModels": "Import accounts first to get upstream models",
+  "codexPoolContext": "{thousands}K context",
+  "@codexPoolContext": {
+    "placeholders": {
+      "thousands": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -20,6 +20,13 @@ import { AgentError } from './errors.js';
 export const CODEX_CHATGPT_BASE = 'https://chatgpt.com/backend-api/codex';
 /** Quota windows of a ChatGPT account (5h / weekly, or one 30-day window on Free). */
 const USAGE_URL = 'https://chatgpt.com/backend-api/wham/usage';
+/** Codex model catalog of one ChatGPT account; what it lists depends on the plan and on client_version. */
+const MODELS_URL = 'https://chatgpt.com/backend-api/codex/models';
+/**
+ * Codex CLI version the catalog is asked for. The upstream hides models newer than the client
+ * (client_version=0.1.0 lists none), so this follows a recent Codex release; DSH_CODEX_CLIENT_VERSION overrides it.
+ */
+const CODEX_CLIENT_VERSION = process.env.DSH_CODEX_CLIENT_VERSION?.trim() || '0.177.4';
 /** OpenAI OAuth token endpoint; refresh_token grant rotates the refresh token. */
 const TOKEN_URL = 'https://auth.openai.com/oauth/token';
 /** Public OAuth client id of the official Codex CLI; refresh must use the client that issued the token. */
@@ -174,7 +181,7 @@ export class CodexAccounts {
     this.#fetch = fetchImpl;
     this.#now = now;
     this.#debug = debug;
-    this.#urls = { token: urls.token ?? TOKEN_URL, usage: urls.usage ?? USAGE_URL };
+    this.#urls = { token: urls.token ?? TOKEN_URL, usage: urls.usage ?? USAGE_URL, models: urls.models ?? MODELS_URL };
   }
 
   #read() {
@@ -476,6 +483,52 @@ export class CodexAccounts {
       await this.refreshQuota(account.id);
     }
     return this.list();
+  }
+
+  /**
+   * The upstream model catalog of the given accounts (none given: every enabled account), merged:
+   * { models: [{ id, name, listed, contextWindow?, accounts }], asked, failed: [{ accountId, email, error }] }.
+   * `accounts` counts how many of the asked accounts can use the model; `listed` is the catalog's
+   * own "show in the picker" flag (hidden ones are internal or preview models). Ordered by the
+   * catalog's priority. A failing account is reported, never fatal, so one bad account does not
+   * hide the others' models.
+   */
+  async models(ids) {
+    const rows = this.#read().accounts;
+    const asked = ids?.length ? ids.map(id => this.#find(id)) : rows.filter(row => !row.disabled && !row.requiresReauth);
+    const merged = new Map();
+    const failed = [];
+    for (const account of asked) {
+      try {
+        const { access, chatgptAccountId } = await this.freshTokens(account.id);
+        const url = `${this.#urls.models}?client_version=${encodeURIComponent(CODEX_CLIENT_VERSION)}`;
+        const res = await this.#fetch(url, {
+          headers: { authorization: `Bearer ${access}`, 'chatgpt-account-id': chatgptAccountId, originator: CODEX_ORIGINATOR, accept: 'application/json' },
+          signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+        });
+        if (res.status === 401) this.markStale(account.id);
+        if (!res.ok) throw new AgentError('models-unavailable', `model catalog failed with HTTP ${res.status}`);
+        const body = await res.json();
+        for (const model of Array.isArray(body?.models) ? body.models : []) {
+          const id = str(model?.slug);
+          if (!id) continue;
+          const entry = merged.get(id) ?? {
+            id,
+            name: str(model.display_name) ?? id,
+            listed: model.visibility === 'list',
+            ...(Number.isFinite(model.context_window) ? { contextWindow: model.context_window } : {}),
+            priority: Number.isFinite(model.priority) ? model.priority : Number.MAX_SAFE_INTEGER,
+            accounts: 0,
+          };
+          entry.accounts += 1;
+          merged.set(id, entry);
+        }
+      } catch (error) {
+        failed.push({ accountId: account.id, email: account.email, error: String(error?.message ?? error).slice(0, 200) });
+      }
+    }
+    const models = [...merged.values()].sort((a, b) => a.priority - b.priority).map(({ priority: _p, ...rest }) => rest);
+    return { models, asked: asked.length, failed };
   }
 
   #usage(access, chatgptAccountId) {

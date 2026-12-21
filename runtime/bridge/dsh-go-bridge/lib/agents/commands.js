@@ -417,6 +417,12 @@ export function createAgentCommands(hub, {
     async 'codex-account-refresh'(message) {
       return hub.codexAccountRefresh(accountIdOf(message, true));
     },
+    async 'codex-account-models'(message) {
+      // `accountIds`: the pool's accounts; omitted or empty asks every enabled account.
+      const ids = message.accountIds ?? [];
+      if (!Array.isArray(ids) || ids.length > 500) throw bad('accountIds is a list of account ids');
+      return hub.codexAccountModels(ids.map(id => accountIdOf({ accountId: id })));
+    },
     async 'channel-dsh'(message) {
       const route = message.route === null ? null : str(message.route, 256);
       if (!route && route !== null) throw bad('route must be a DSH route id or null');

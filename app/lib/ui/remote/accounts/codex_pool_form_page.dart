@@ -1,12 +1,18 @@
 // 「号池渠道」 form: name, models, how requests are spread, and which accounts
-// take part. The Host fixes everything else of a pool channel (the ChatGPT
-// Codex upstream, gateway transport, the pool key), so the API-key channel
-// form does not apply; handing the pool to Codex stays on 「模型渠道」.
+// take part. The models come from the upstream catalog of the pool's accounts
+// (asked on open and on demand), not typed: each account only serves what its
+// ChatGPT plan lists. The Host fixes everything else of a pool channel (the
+// ChatGPT Codex upstream, gateway transport, the pool key), so the API-key
+// channel form does not apply; handing the pool to an agent stays on 「模型渠道」.
 //
 // ```
 //   号池渠道                                         保存
 //   名称   [ ChatGPT 号池                          ]
-//   模型   [ gpt-5.6-luna                          ]
+//     模型                                     ⟳ 重新获取
+//   ╭ GPT-6-Luna                                   ☑ ╮
+//   │ gpt-6-luna · 2/2 个账号可用 · 272K 上下文       │
+//   │ GPT-5.6-Luna                                 ☐ │
+//   ╰ 显示隐藏模型（3）                               ╯
 //     分配方式
 //   ╭ 剩余配额多的优先                              ✓ ╮
 //   │ 轮流使用                                        │
@@ -26,14 +32,12 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/codex_accounts_state.dart';
 import '../../common/list_page_row.dart';
+import '../../features/feature_widgets.dart' show FeatureNote;
 import '../../providers/provider_widgets.dart' show FormFieldBlock;
 import '../../shell/page_frame.dart';
 import '../../theme/app_icons.dart';
 import '../channels/channel_ops.dart' show removeChannelWithConfirm;
 import 'codex_accounts_page.dart' show codexPoolStrategyLabel;
-
-/// Models a ChatGPT Free account can use today; a new pool starts with the first.
-const _defaultPoolModels = ['gpt-5.6-luna'];
 
 /// Strategies the Host knows (codex-pool.js POOL_STRATEGIES), in the order shown.
 const _strategies = ['auto', 'round-robin', 'ordered'];
@@ -53,23 +57,67 @@ class CodexPoolFormPage extends ConsumerStatefulWidget {
 
 class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
   late final _name = TextEditingController(text: widget.existing?.name);
-  late final _models = TextEditingController(text: (widget.existing?.models ?? _defaultPoolModels).join(', '));
   late String _strategy = widget.existing?.pool?.strategy ?? 'auto';
 
   /// Chosen account ids; empty means every enabled account (the Host's reading of an empty list).
   late final Set<String> _members = {...?widget.existing?.pool?.accountIds};
+
+  /// Ticked model ids, in the order they were ticked; an edited pool starts with its saved ones.
+  late final List<String> _models = [...?widget.existing?.models];
+
+  /// The last upstream catalog of the pool's accounts; null until one arrived.
+  CodexModelCatalog? _catalog;
+
+  /// Why the last catalog request failed, when it did.
+  String? _catalogError;
+  bool _fetching = false;
+
+  /// Hidden (non-listed) catalog models are folded away until asked for.
+  bool _showHidden = false;
   bool _saving = false;
   String? _modelsError;
 
   @override
+  void initState() {
+    super.initState();
+    // Ask the upstream right away: the form is useless without knowing what the accounts can serve.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_fetchModels());
+    });
+  }
+
+  @override
   void dispose() {
     _name.dispose();
-    _models.dispose();
     super.dispose();
   }
 
-  List<String> get _modelList =>
-      _models.text.split(RegExp(r'[,，\s]+')).map((model) => model.trim()).where((model) => model.isNotEmpty).toList();
+  /// Reads the catalog of the chosen accounts. A new pool with nothing ticked yet gets the listed
+  /// models every asked account can use; an edited pool keeps its own choice.
+  Future<void> _fetchModels() async {
+    setState(() {
+      _fetching = true;
+      _catalogError = null;
+    });
+    try {
+      final catalog = await ref.read(codexAccountActionsProvider).models(_members.toList());
+      if (!mounted) return;
+      setState(() {
+        _catalog = catalog;
+        if (_models.isEmpty) {
+          _models.addAll([
+            for (final model in catalog.models)
+              if (model.listed && model.accounts == catalog.asked) model.id,
+          ]);
+        }
+        _modelsError = null;
+      });
+    } on Object catch (error) {
+      if (mounted) setState(() => _catalogError = error is DshException ? error.message : '$error');
+    } finally {
+      if (mounted) setState(() => _fetching = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -88,30 +136,31 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FormFieldBlock(
-                label: l10n.codexPoolName,
-                child: TextField(
-                  key: const ValueKey('codex-pool-name'),
-                  controller: _name,
-                  decoration: InputDecoration(hintText: l10n.codexPoolDefaultName),
-                ),
-              ),
-              FormFieldBlock(
-                label: l10n.codexPoolModels,
-                helper: l10n.codexPoolModelsHint,
-                error: _modelsError,
-                child: TextField(
-                  key: const ValueKey('codex-pool-models'),
-                  controller: _models,
-                  onChanged: (_) => setState(() => _modelsError = null),
-                ),
-              ),
-            ],
+          child: FormFieldBlock(
+            label: l10n.codexPoolName,
+            child: TextField(
+              key: const ValueKey('codex-pool-name'),
+              controller: _name,
+              decoration: InputDecoration(hintText: l10n.codexPoolDefaultName),
+            ),
           ),
         ),
+        _ModelPicker(
+          catalog: _catalog,
+          error: _catalogError,
+          fetching: _fetching,
+          noAccounts: accounts.isEmpty,
+          selected: _models,
+          showHidden: _showHidden,
+          missingError: _modelsError,
+          onFetch: _fetchModels,
+          onToggle: (id) => setState(() {
+            if (!_models.remove(id)) _models.add(id);
+            _modelsError = null;
+          }),
+          onShowHidden: () => setState(() => _showHidden = !_showHidden),
+        ),
+        const SizedBox(height: 24),
         ListPageCard(
           title: l10n.codexPoolStrategy,
           children: [
@@ -135,7 +184,7 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
               title: l10n.codexPoolUseAll,
               trailing: _members.isEmpty ? const Icon(AppIcons.selected) : null,
               chevron: false,
-              onTap: () => setState(_members.clear),
+              onTap: () => _changeMembers(_members.clear),
             ),
             for (final account in accounts)
               ListPageRow(
@@ -144,9 +193,9 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
                 subtitle: account.planType?.toUpperCase(),
                 trailing: Checkbox(
                   value: _members.contains(account.id),
-                  onChanged: (_) => setState(() => _toggle(account.id)),
+                  onChanged: (_) => _changeMembers(() => _toggle(account.id)),
                 ),
-                onTap: () => setState(() => _toggle(account.id)),
+                onTap: () => _changeMembers(() => _toggle(account.id)),
               ),
           ],
         ),
@@ -177,10 +226,15 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
     if (!_members.remove(id)) _members.add(id);
   }
 
+  /// Other accounts can serve other models, so the catalog is read again for the new set.
+  void _changeMembers(VoidCallback change) {
+    setState(change);
+    unawaited(_fetchModels());
+  }
+
   Future<void> _save() async {
     final l10n = context.l10n;
-    final models = _modelList;
-    if (models.isEmpty) {
+    if (_models.isEmpty) {
       setState(() => _modelsError = l10n.codexPoolNeedModel);
       return;
     }
@@ -191,7 +245,7 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
       await ref.read(codexAccountActionsProvider).savePool(
         id: widget.existing?.id,
         name: name,
-        models: models,
+        models: List.of(_models),
         note: widget.existing?.note ?? '',
         pool: ModelChannelPool(
           accountIds: _members.toList(),
@@ -209,5 +263,117 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+}
+
+/// The models card: the upstream catalog with a tick per model, listed ones first and hidden ones
+/// folded; ticked models the catalog no longer has stay visible so they can be unticked.
+class _ModelPicker extends StatelessWidget {
+  const _ModelPicker({
+    required this.catalog,
+    required this.error,
+    required this.fetching,
+    required this.noAccounts,
+    required this.selected,
+    required this.showHidden,
+    required this.missingError,
+    required this.onFetch,
+    required this.onToggle,
+    required this.onShowHidden,
+  });
+
+  final CodexModelCatalog? catalog;
+  final String? error;
+  final bool fetching;
+
+  /// No account on the Host: nothing to ask.
+  final bool noAccounts;
+  final List<String> selected;
+  final bool showHidden;
+
+  /// 「至少选一个模型」 after a save without one.
+  final String? missingError;
+  final VoidCallback onFetch;
+  final ValueChanged<String> onToggle;
+  final VoidCallback onShowHidden;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final catalog = this.catalog;
+    final models = catalog?.models ?? const <CodexCatalogModel>[];
+    final listed = models.where((model) => model.listed).toList();
+    final hidden = models.where((model) => !model.listed).toList();
+    final known = models.map((model) => model.id).toSet();
+    final missing = selected.where((id) => !known.contains(id)).toList();
+
+    ListPageRow modelRow(CodexCatalogModel model) => ListPageRow(
+      key: ValueKey('codex-pool-model-${model.id}'),
+      title: model.name,
+      subtitle: [
+        model.id,
+        l10n.codexPoolModelAccounts(model.accounts, catalog!.asked),
+        if (model.contextWindow case final window?) l10n.codexPoolContext(window ~/ 1000),
+      ].join(' · '),
+      // A model only some accounts serve is flagged: requests on the others would fail.
+      subtitleColor: model.accounts < catalog.asked ? theme.colorScheme.error : null,
+      trailing: Checkbox(value: selected.contains(model.id), onChanged: (_) => onToggle(model.id)),
+      onTap: () => onToggle(model.id),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListPageCard(
+          key: const ValueKey('codex-pool-models'),
+          title: l10n.codexPoolModels,
+          children: [
+            ListPageRow(
+              key: const ValueKey('codex-pool-fetch-models'),
+              icon: AppIcons.refresh,
+              title: fetching
+                  ? l10n.codexPoolFetchingModels
+                  : (catalog == null ? l10n.codexPoolFetchModels : l10n.codexPoolRefetchModels),
+              subtitle: noAccounts ? l10n.codexPoolNoAccountsForModels : null,
+              trailing: fetching
+                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : null,
+              chevron: false,
+              onTap: fetching || noAccounts ? null : onFetch,
+            ),
+            for (final model in listed) modelRow(model),
+            for (final id in missing)
+              ListPageRow(
+                key: ValueKey('codex-pool-model-$id'),
+                title: id,
+                subtitle: l10n.codexPoolModelMissing,
+                subtitleColor: theme.colorScheme.error,
+                trailing: Checkbox(value: true, onChanged: (_) => onToggle(id)),
+                onTap: () => onToggle(id),
+              ),
+            if (hidden.isNotEmpty)
+              ListPageRow(
+                key: const ValueKey('codex-pool-show-hidden'),
+                title: showHidden ? l10n.codexPoolHideHidden : l10n.codexPoolShowHidden(hidden.length),
+                chevron: false,
+                onTap: onShowHidden,
+              ),
+            if (showHidden) for (final model in hidden) modelRow(model),
+          ],
+        ),
+        if (missingError != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Text(missingError!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+          ),
+        if (error != null)
+          FeatureNote(l10n.codexPoolModelsFailed(error!))
+        else if (catalog != null && catalog.failed.isNotEmpty)
+          FeatureNote(l10n.codexPoolModelsSomeFailed(catalog.failed.join('、')))
+        else
+          FeatureNote(l10n.codexPoolModelsFromUpstream),
+      ],
+    );
   }
 }

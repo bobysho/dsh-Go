@@ -5,27 +5,31 @@ part of 'agent_backends_api.dart';
 /// over. The Host never sends a token back; a reply only describes accounts.
 extension AgentChannelCodexAccountsApi on AgentChannel {
   /// Every account on the Host, with plan and last quota snapshot.
-  Future<List<CodexAccount>> codexAccounts() async =>
-      _codexAccountsOf(await request('codex-accounts', {}));
+  Future<List<CodexAccount>> codexAccounts() async => _codexAccountsOf(await request('codex-accounts', {}));
 
   /// Imports accounts from [data]: the text of a Codex `auth.json`, a
   /// CLIProxyAPI / cockpit export, or a JSON list of either. An account already
   /// on the Host only takes the imported tokens when they expire later.
-  Future<CodexAccountImportResult> importCodexAccounts(String data) async =>
-      CodexAccountImportResult.fromJson(
-        await request('codex-account-import', {'data': data}, timeout: const Duration(minutes: 1)),
-      );
+  Future<CodexAccountImportResult> importCodexAccounts(String data) async => CodexAccountImportResult.fromJson(
+    await request('codex-account-import', {'data': data}, timeout: const Duration(minutes: 1)),
+  );
 
   /// Sets the note ([note] empty clears it) and/or whether the pool skips the account.
-  Future<CodexAccount> updateCodexAccount(String id, {String? note, bool? disabled}) async =>
-      CodexAccount.fromJson(
-        asMapOrEmpty(
-          await request('codex-account-update', {'accountId': id, 'note': ?note, 'disabled': ?disabled}),
-        )['account'],
-      );
+  Future<CodexAccount> updateCodexAccount(String id, {String? note, bool? disabled}) async => CodexAccount.fromJson(
+    asMapOrEmpty(
+      await request('codex-account-update', {'accountId': id, 'note': ?note, 'disabled': ?disabled}),
+    )['account'],
+  );
 
   /// Forgets the account and its tokens on the Host.
   Future<void> removeCodexAccount(String id) => request('codex-account-remove', {'accountId': id});
+
+  /// The upstream model catalog of [accountIds] (empty: every enabled account), merged per model;
+  /// what a pool channel can offer is read here rather than typed.
+  Future<CodexModelCatalog> codexAccountModels({List<String> accountIds = const []}) async =>
+      CodexModelCatalog.fromJson(
+        await request('codex-account-models', {'accountIds': accountIds}, timeout: const Duration(minutes: 2)),
+      );
 
   /// Refreshes the token when due and reads the quota of one account, or of
   /// every enabled account when [id] is null (then the whole list comes back).
@@ -154,9 +158,73 @@ class CodexAccountImportResult {
   final List<CodexAccount> accounts;
 }
 
+/// The merged Codex model catalog of some pool accounts.
+class CodexModelCatalog {
+  const CodexModelCatalog({this.models = const [], this.asked = 0, this.failed = const []});
+
+  factory CodexModelCatalog.fromJson(Object? json) {
+    final map = asMapOrEmpty(json);
+    return CodexModelCatalog(
+      models: asListOrEmpty(map['models']).map(CodexCatalogModel.fromJson).toList(growable: false),
+      asked: asInt(map['asked']) ?? 0,
+      failed: [for (final each in asListOrEmpty(map['failed'])) ?asString(asMapOrEmpty(each)['email'])],
+    );
+  }
+
+  /// In the upstream's priority order.
+  final List<CodexCatalogModel> models;
+
+  /// How many accounts were asked.
+  final int asked;
+
+  /// Emails of the accounts whose catalog could not be read.
+  final List<String> failed;
+}
+
+/// One model of a [CodexModelCatalog].
+class CodexCatalogModel {
+  const CodexCatalogModel({
+    required this.id,
+    required this.name,
+    this.listed = false,
+    this.contextWindow,
+    this.accounts = 0,
+  });
+
+  factory CodexCatalogModel.fromJson(Object? json) {
+    final map = asMapOrEmpty(json);
+    final id = asString(map['id']) ?? '';
+    return CodexCatalogModel(
+      id: id,
+      name: _nonEmptyString(map['name']) ?? id,
+      listed: asBool(map['listed']) ?? false,
+      contextWindow: asInt(map['contextWindow']),
+      accounts: asInt(map['accounts']) ?? 0,
+    );
+  }
+
+  /// The model id requests name (the catalog's slug).
+  final String id;
+  final String name;
+
+  /// Shown in Codex's own picker; hidden ones are internal or preview models.
+  final bool listed;
+
+  /// Context window in tokens, when the catalog says.
+  final int? contextWindow;
+
+  /// How many of the asked accounts can use it.
+  final int accounts;
+}
+
 /// How a pool channel spreads requests over accounts.
 class ModelChannelPool {
-  const ModelChannelPool({this.accountIds = const [], this.strategy = 'auto', this.floorPercent = 0, this.affinity = true});
+  const ModelChannelPool({
+    this.accountIds = const [],
+    this.strategy = 'auto',
+    this.floorPercent = 0,
+    this.affinity = true,
+  });
 
   factory ModelChannelPool.fromJson(Object? json) {
     final map = asMapOrEmpty(json);

@@ -438,10 +438,12 @@ models.json 里写成：
 | `codex-account-update` | `accountId,note?,disabled?` | `{account:A}`；`note` 为空串或 null 清除 |
 | `codex-account-remove` | `accountId` | `{}`；同时删凭据库条目，号池里留下的 id 选路时忽略 |
 | `codex-account-refresh` | `accountId?` | 有 id 回 `{account:A}`；省略时逐个刷新全部启用账号并回 `{accounts:[A]}` |
+| `codex-account-models` | `accountIds?`（空或省略：全部启用账号） | `{models:[{id,name,listed,contextWindow?,accounts}],asked,failed:[{accountId,email,error}]}`：逐个账号读上游 Codex 模型目录后按模型合并；`accounts` 为 `asked` 个账号里能用它的数量，`listed` 为目录自己的"在选择器里显示"；单个账号失败只记进 `failed` |
 
 - `A = {id,email,planType?,chatgptAccountId,note?,disabled?,requiresReauth?,reauthReason?,tokenExpiresAt?,quota?,usedPercent?,quotaError?,lastUsedAt?,createdAt}`；`id` 为 `acct-` + 10 位十六进制（ChatGPT 账号 id + 用户 id 的哈希，Team 同空间多成员互不冲突）。`quota = {planType?,limitReached,windows:[{kind:'primary'|'secondary',usedPercent,windowMinutes?,resetAt?}],fetchedAt}`（毫秒时间戳；Free 只有一个 30 天 primary 窗口）；`usedPercent` 为未到重置时间的窗口里的最大已用百分比。
 - 导入格式：CLIProxyAPI / cockpit 导出（顶层 `access_token`/`refresh_token`/`id_token`/`account_id`/`email`）、Codex `auth.json`（`tokens` 下同名字段）。已有账号只在导入的 access token 到期更晚时才替换 token，旧导出不会回滚已轮换的 token。
 - token 刷新：access token 距到期不足 5 分钟、或上游刚回 401 时，先用 refresh_token 换新（Codex CLI 的 OAuth client）；同一账号并发请求共用一次刷新，因为 refresh_token 一次性轮换，重复使用会让账号作废。刷新回 400/401 时标 `requiresReauth`（`reauthReason`：`refresh-token-reused`/`refresh-token-expired`/`refresh-token-invalid`/`no-refresh-token`/`tokens-missing`），该账号退出选路；网络错误不标记。
+- 模型目录：`chatgpt.com/backend-api/codex/models?client_version=<v>`，目录随套餐和客户端版本变化（版本过旧时为空），`v` 跟随较新的 Codex 发布，可用 `DSH_CODEX_CLIENT_VERSION` 覆盖。号池渠道的 `models` 由 App 从这里勾选，不手填。
 - 配额：`codex-account-refresh` 读 `chatgpt.com/backend-api/wham/usage`；网关每次收到上游响应还会读 `x-codex-*` 响应头就地更新，合并为每 5 秒最多一次写盘。
 
 号池渠道：`channel-save` 带 `pool = {accountIds?,strategy?,floorPercent?,affinity?}`。

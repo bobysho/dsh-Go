@@ -8196,9 +8196,6 @@ class L10nEn extends L10n {
   String get codexPoolModels => 'Models';
 
   @override
-  String get codexPoolModelsHint => 'Comma-separated, e.g. gpt-5.6-luna. Free accounts can use only some models.';
-
-  @override
   String get codexPoolStrategy => 'How requests are spread';
 
   @override
@@ -8218,6 +8215,53 @@ class L10nEn extends L10n {
 
   @override
   String get codexPoolNeedModel => 'Add at least one model';
+
+  @override
+  String get codexPoolFetchModels => 'Get models from upstream';
+
+  @override
+  String get codexPoolRefetchModels => 'Fetch again';
+
+  @override
+  String get codexPoolFetchingModels => 'Asking the upstream for models…';
+
+  @override
+  String codexPoolModelsFailed(String reason) {
+    return 'Could not get models: $reason';
+  }
+
+  @override
+  String codexPoolModelAccounts(int count, int total) {
+    return 'Usable by $count/$total accounts';
+  }
+
+  @override
+  String get codexPoolModelMissing => 'Not in the upstream catalog';
+
+  @override
+  String codexPoolShowHidden(int count) {
+    return 'Show hidden models ($count)';
+  }
+
+  @override
+  String get codexPoolHideHidden => 'Hide hidden models';
+
+  @override
+  String get codexPoolModelsFromUpstream =>
+      'Pick from the pool accounts\' upstream catalog; models every account can use are ticked by default.';
+
+  @override
+  String codexPoolModelsSomeFailed(String emails) {
+    return 'Could not read the catalog of $emails';
+  }
+
+  @override
+  String get codexPoolNoAccountsForModels => 'Import accounts first to get upstream models';
+
+  @override
+  String codexPoolContext(int thousands) {
+    return '${thousands}K context';
+  }
 
   @override
   String get commonCancel => 'Cancel';

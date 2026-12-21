@@ -7844,9 +7844,6 @@ class L10nKo extends L10n {
   String get codexPoolModels => '모델';
 
   @override
-  String get codexPoolModelsHint => '쉼표로 구분, 예: gpt-5.6-luna. Free 계정은 일부 모델만 쓸 수 있습니다.';
-
-  @override
   String get codexPoolStrategy => '분배 방식';
 
   @override
@@ -7866,6 +7863,52 @@ class L10nKo extends L10n {
 
   @override
   String get codexPoolNeedModel => '모델을 하나 이상 입력하세요';
+
+  @override
+  String get codexPoolFetchModels => '업스트림에서 모델 가져오기';
+
+  @override
+  String get codexPoolRefetchModels => '다시 가져오기';
+
+  @override
+  String get codexPoolFetchingModels => '업스트림에 모델을 요청하는 중…';
+
+  @override
+  String codexPoolModelsFailed(String reason) {
+    return '모델을 가져오지 못했습니다: $reason';
+  }
+
+  @override
+  String codexPoolModelAccounts(int count, int total) {
+    return '계정 $total개 중 $count개에서 사용 가능';
+  }
+
+  @override
+  String get codexPoolModelMissing => '업스트림 카탈로그에 없음';
+
+  @override
+  String codexPoolShowHidden(int count) {
+    return '숨긴 모델 보기 ($count)';
+  }
+
+  @override
+  String get codexPoolHideHidden => '숨긴 모델 접기';
+
+  @override
+  String get codexPoolModelsFromUpstream => '풀 계정의 업스트림 카탈로그에서 고릅니다. 모든 계정이 쓸 수 있는 모델이 기본으로 선택됩니다.';
+
+  @override
+  String codexPoolModelsSomeFailed(String emails) {
+    return '$emails의 카탈로그를 읽지 못했습니다';
+  }
+
+  @override
+  String get codexPoolNoAccountsForModels => '먼저 계정을 가져와야 업스트림 모델을 받을 수 있습니다';
+
+  @override
+  String codexPoolContext(int thousands) {
+    return '컨텍스트 ${thousands}K';
+  }
 
   @override
   String get commonCancel => '취소';

@@ -7826,9 +7826,6 @@ class L10nJa extends L10n {
   String get codexPoolModels => 'モデル';
 
   @override
-  String get codexPoolModelsHint => 'カンマ区切り。例：gpt-5.6-luna。Free アカウントは一部のモデルのみ使えます。';
-
-  @override
   String get codexPoolStrategy => '振り分け方';
 
   @override
@@ -7848,6 +7845,52 @@ class L10nJa extends L10n {
 
   @override
   String get codexPoolNeedModel => 'モデルを 1 つ以上入力してください';
+
+  @override
+  String get codexPoolFetchModels => '上流からモデルを取得';
+
+  @override
+  String get codexPoolRefetchModels => '再取得';
+
+  @override
+  String get codexPoolFetchingModels => '上流にモデルを問い合わせ中…';
+
+  @override
+  String codexPoolModelsFailed(String reason) {
+    return 'モデルを取得できませんでした：$reason';
+  }
+
+  @override
+  String codexPoolModelAccounts(int count, int total) {
+    return '$total 件中 $count 件のアカウントで利用可';
+  }
+
+  @override
+  String get codexPoolModelMissing => '上流のカタログにありません';
+
+  @override
+  String codexPoolShowHidden(int count) {
+    return '非表示モデルを表示（$count）';
+  }
+
+  @override
+  String get codexPoolHideHidden => '非表示モデルを隠す';
+
+  @override
+  String get codexPoolModelsFromUpstream => 'プールのアカウントの上流カタログから選びます。すべてのアカウントで使えるモデルが初期選択されます。';
+
+  @override
+  String codexPoolModelsSomeFailed(String emails) {
+    return '$emails のカタログを読めませんでした';
+  }
+
+  @override
+  String get codexPoolNoAccountsForModels => '先にアカウントを読み込むと上流モデルを取得できます';
+
+  @override
+  String codexPoolContext(int thousands) {
+    return 'コンテキスト ${thousands}K';
+  }
 
   @override
   String get commonCancel => 'キャンセル';

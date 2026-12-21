@@ -34,7 +34,7 @@ class CodexAccountActions {
 
   final Ref _ref;
 
-  Future<T> _ask<T>(Future<T> Function(AgentChannel channel) run, {bool channels = false}) async {
+  Future<T> _ask<T>(Future<T> Function(AgentChannel channel) run, {bool channels = false, bool changes = true}) async {
     final connection = _ref.read(agentBackendsConnectionProvider);
     if (connection == null) throw const DshTransportException('not connected');
     final channel = connection.client.openAgentChannel();
@@ -42,13 +42,18 @@ class CodexAccountActions {
       return await run(channel);
     } finally {
       unawaited(channel.dispose());
-      _ref.invalidate(codexAccountsProvider);
+      if (changes) _ref.invalidate(codexAccountsProvider);
       if (channels) _ref.invalidate(modelChannelsProvider);
     }
   }
 
   /// Imports the accounts in [data] (JSON text, as exported by cockpit / CLIProxyAPI, or a Codex auth.json).
   Future<CodexAccountImportResult> import(String data) => _ask((channel) => channel.importCodexAccounts(data));
+
+  /// The upstream model catalog of [accountIds] (empty: every enabled account); changes nothing on the Host
+  /// beyond refreshing a token that was due.
+  Future<CodexModelCatalog> models(List<String> accountIds) =>
+      _ask((channel) => channel.codexAccountModels(accountIds: accountIds), changes: false);
 
   /// Reads quota for one account, or for every enabled account when [id] is null.
   Future<List<CodexAccount>> refresh({String? id}) => _ask((channel) => channel.refreshCodexAccounts(id: id));

@@ -7815,9 +7815,6 @@ class L10nZh extends L10n {
   String get codexPoolModels => '模型';
 
   @override
-  String get codexPoolModelsHint => '多个用逗号分隔，例如 gpt-5.6-luna。Free 账号只能用部分模型。';
-
-  @override
   String get codexPoolStrategy => '分配方式';
 
   @override
@@ -7837,6 +7834,52 @@ class L10nZh extends L10n {
 
   @override
   String get codexPoolNeedModel => '至少填一个模型';
+
+  @override
+  String get codexPoolFetchModels => '获取上游模型';
+
+  @override
+  String get codexPoolRefetchModels => '重新获取';
+
+  @override
+  String get codexPoolFetchingModels => '正在向上游获取模型…';
+
+  @override
+  String codexPoolModelsFailed(String reason) {
+    return '没能获取模型：$reason';
+  }
+
+  @override
+  String codexPoolModelAccounts(int count, int total) {
+    return '$count/$total 个账号可用';
+  }
+
+  @override
+  String get codexPoolModelMissing => '上游目录里没有';
+
+  @override
+  String codexPoolShowHidden(int count) {
+    return '显示隐藏模型（$count）';
+  }
+
+  @override
+  String get codexPoolHideHidden => '收起隐藏模型';
+
+  @override
+  String get codexPoolModelsFromUpstream => '从号池账号的上游目录里选；默认勾选所有账号都能用的模型。';
+
+  @override
+  String codexPoolModelsSomeFailed(String emails) {
+    return '$emails 的目录没读到';
+  }
+
+  @override
+  String get codexPoolNoAccountsForModels => '先导入账号，才能获取上游模型';
+
+  @override
+  String codexPoolContext(int thousands) {
+    return '${thousands}K 上下文';
+  }
 
   @override
   String get commonCancel => '取消';

@@ -110,12 +110,61 @@
   "codexPoolName": "Nombre",
   "codexPoolDefaultName": "Grupo ChatGPT",
   "codexPoolModels": "Modelos",
-  "codexPoolModelsHint": "Separados por comas, p. ej. gpt-5.6-luna. Las cuentas Free solo pueden usar algunos modelos.",
   "codexPoolStrategy": "Reparto",
   "codexPoolStrategyAuto": "Primero la que tiene más cuota",
   "codexPoolStrategyRoundRobin": "Por turnos",
   "codexPoolStrategyOrdered": "En orden; la siguiente si la primera no puede",
   "codexPoolUseAll": "Todas las cuentas activas",
   "codexPoolMembers": "Cuentas del grupo",
-  "codexPoolNeedModel": "Añade al menos un modelo"
+  "codexPoolNeedModel": "Añade al menos un modelo",
+  "codexPoolFetchModels": "Obtener modelos del origen",
+  "codexPoolRefetchModels": "Volver a obtener",
+  "codexPoolFetchingModels": "Pidiendo los modelos al origen…",
+  "codexPoolModelsFailed": "No se pudieron obtener los modelos: {reason}",
+  "@codexPoolModelsFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolModelAccounts": "Disponible en {count}/{total} cuentas",
+  "@codexPoolModelAccounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolModelMissing": "No está en el catálogo del origen",
+  "codexPoolShowHidden": "Mostrar modelos ocultos ({count})",
+  "@codexPoolShowHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolHideHidden": "Ocultar modelos ocultos",
+  "codexPoolModelsFromUpstream": "Elige del catálogo de las cuentas del grupo; por defecto se marcan los modelos que todas pueden usar.",
+  "codexPoolModelsSomeFailed": "No se pudo leer el catálogo de {emails}",
+  "@codexPoolModelsSomeFailed": {
+    "placeholders": {
+      "emails": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolNoAccountsForModels": "Importa cuentas primero para obtener los modelos",
+  "codexPoolContext": "Contexto de {thousands}K",
+  "@codexPoolContext": {
+    "placeholders": {
+      "thousands": {
+        "type": "int"
+      }
+    }
+  }
 }

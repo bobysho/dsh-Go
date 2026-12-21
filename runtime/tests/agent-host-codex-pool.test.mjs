@@ -77,7 +77,7 @@ async function bodyOf(req) {
  * `plan` decides per account id what the next responses call returns.
  */
 async function mockChatGpt(t) {
-  const calls = { responses: [], token: [], usage: [] };
+  const calls = { responses: [], token: [], usage: [], models: [] };
   const plan = new Map(); // chatgpt-account-id -> array of statuses to return next (default 200)
   const used = new Map(); // chatgpt-account-id -> primary used percent reported in response headers (default 40)
   let rotation = 0;
@@ -103,6 +103,22 @@ async function mockChatGpt(t) {
         plan_type: 'free',
         rate_limit: { allowed: true, limit_reached: false, primary_window: { used_percent: 12, limit_window_seconds: 2592000, reset_after_seconds: 1000, reset_at: 1900000000 }, secondary_window: null },
       }));
+      return;
+    }
+    if (url.pathname === '/codex/models') {
+      const account = req.headers['chatgpt-account-id'];
+      calls.models.push({ account, version: url.searchParams.get('client_version') });
+      if (account === exported(3).account_id) {
+        res.writeHead(500).end('boom');
+        return;
+      }
+      // Account 1 (plus) sees one more model than account 2.
+      const models = [
+        { slug: 'gpt-6-luna', display_name: 'GPT-6-Luna', visibility: 'list', priority: 2, context_window: 272000 },
+        { slug: 'gpt-reserve', display_name: 'GPT-Reserve', visibility: 'hide', priority: 1 },
+        ...(account === exported(1).account_id ? [{ slug: 'gpt-6-sol', display_name: 'GPT-6-Sol', visibility: 'list', priority: 3 }] : []),
+      ];
+      res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ models }));
       return;
     }
     if (url.pathname === '/codex/responses') {
@@ -142,7 +158,7 @@ function accountsWith(t, mock, extra = {}) {
   const module = memoryModule();
   const accounts = new CodexAccounts({
     module, dataRoot,
-    urls: mock ? { token: `${mock.server.url}/oauth/token`, usage: `${mock.server.url}/wham/usage` } : {},
+    urls: mock ? { token: `${mock.server.url}/oauth/token`, usage: `${mock.server.url}/wham/usage`, models: `${mock.server.url}/codex/models` } : {},
     ...extra,
   });
   return { accounts, module, dataRoot };
@@ -240,6 +256,29 @@ test('quota parsing: usage body, x-codex headers, expired windows count as reset
   assert.equal(usedPercentOf(h, now), 100);
   assert.equal(usedPercentOf(h, now + 60_000), 0);
   assert.equal(quotaFromHeaders(new Headers({}), now), undefined);
+});
+
+test('the upstream model catalog is merged per model across the pool, failing accounts reported', async t => {
+  const mock = await mockChatGpt(t);
+  const { accounts } = accountsWith(t, mock);
+  accounts.import([exported(1), exported(2), exported(3)]);
+  const [a1, a2, a3] = accountIdsOf(accounts);
+  const all = await accounts.models();
+  assert.equal(all.asked, 3);
+  assert.deepEqual(all.models, [
+    { id: 'gpt-reserve', name: 'GPT-Reserve', listed: false, accounts: 2 },
+    { id: 'gpt-6-luna', name: 'GPT-6-Luna', listed: true, contextWindow: 272000, accounts: 2 },
+    { id: 'gpt-6-sol', name: 'GPT-6-Sol', listed: true, accounts: 1 },
+  ]);
+  assert.deepEqual(all.failed.map(f => f.accountId), [a3]);
+  assert.match(all.failed[0].error, /HTTP 500/);
+  // The catalog is asked as a recent Codex client: older clients see fewer models.
+  assert.ok(mock.calls.models.every(c => /^\d+\.\d+\.\d+$/.test(c.version) && c.version !== '0.1.0'));
+  const two = await accounts.models([a2]);
+  assert.deepEqual(two.models.map(m => [m.id, m.accounts]), [['gpt-reserve', 1], ['gpt-6-luna', 1]]);
+  assert.equal(two.failed.length, 0);
+  accounts.update(a1, { disabled: true });
+  assert.equal((await accounts.models()).asked, 2); // a disabled account is not asked unless named
 });
 
 test('pool settings are validated', () => {

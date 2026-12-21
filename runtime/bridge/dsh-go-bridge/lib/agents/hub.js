@@ -998,6 +998,11 @@ export class AgentHub {
     return this.#accountOp(accounts => accounts.refresh(id));
   }
 
+  /** The upstream model catalog of the given pool accounts (none: every enabled one), merged per model. */
+  codexAccountModels(ids) {
+    return this.#accountOp(accounts => accounts.models(ids));
+  }
+
   gatewayStatus() {
     if (!this.#gateway) return { running: false, host: '127.0.0.1', port: 0, routes: [] };
     return this.#gateway.status();

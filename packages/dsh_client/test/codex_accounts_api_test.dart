@@ -61,14 +61,10 @@ void main() {
     };
     final listed = await channel.codexAccounts();
     final one = listed.single;
-    expect((one.id, one.email, one.planType, one.note, one.disabled, one.usedPercent), (
-      'acct-0123456789',
-      'a@example.com',
-      'free',
-      'spare',
-      true,
-      2,
-    ));
+    expect(
+      (one.id, one.email, one.planType, one.note, one.disabled, one.usedPercent),
+      ('acct-0123456789', 'a@example.com', 'free', 'spare', true, 2),
+    );
     expect(one.windows.single.windowMinutes, 43200);
     expect(one.windows.single.resetAt, DateTime.fromMillisecondsSinceEpoch(1800059928000));
     expect(one.requiresReauth, isFalse);
@@ -105,6 +101,32 @@ void main() {
     expect(socket.sent[2].containsKey('note'), isFalse);
     expect(socket.sent[2]['disabled'], false);
     expect(socket.sent[4].containsKey('accountId'), isFalse);
+  });
+
+  test('the model catalog asks for the pool accounts and parses counts, visibility and failures', () async {
+    final (socket, channel) = fixture();
+    socket.result = {
+      'models': [
+        {'id': 'gpt-6-luna', 'name': 'GPT-6-Luna', 'listed': true, 'contextWindow': 272000, 'accounts': 2},
+        {'id': 'gpt-reserve', 'accounts': 1},
+      ],
+      'asked': 3,
+      'failed': [
+        {'accountId': 'acct-0123456789', 'email': 'bad@example.com', 'error': 'HTTP 500'},
+      ],
+    };
+    final catalog = await channel.codexAccountModels(accountIds: const ['acct-0123456789']);
+    expect(socket.sent.single['op'], 'codex-account-models');
+    expect(socket.sent.single['accountIds'], ['acct-0123456789']);
+    expect((catalog.asked, catalog.failed.single), (3, 'bad@example.com'));
+    final luna = catalog.models.first;
+    expect(
+      (luna.id, luna.name, luna.listed, luna.contextWindow, luna.accounts),
+      ('gpt-6-luna', 'GPT-6-Luna', true, 272000, 2),
+    );
+    // A model without a display name shows its id; without a flag it is hidden.
+    final reserve = catalog.models.last;
+    expect((reserve.name, reserve.listed, reserve.contextWindow), ('gpt-reserve', false, null));
   });
 
   test('a pool channel saves its pool and reads it back; other channels have none', () async {

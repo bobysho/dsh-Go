@@ -14275,12 +14275,6 @@ abstract class L10n {
   /// **'模型'**
   String get codexPoolModels;
 
-  /// No description provided for @codexPoolModelsHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'多个用逗号分隔，例如 gpt-5.6-luna。Free 账号只能用部分模型。'**
-  String get codexPoolModelsHint;
-
   /// No description provided for @codexPoolStrategy.
   ///
   /// In zh, this message translates to:
@@ -14322,6 +14316,78 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'至少填一个模型'**
   String get codexPoolNeedModel;
+
+  /// No description provided for @codexPoolFetchModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取上游模型'**
+  String get codexPoolFetchModels;
+
+  /// No description provided for @codexPoolRefetchModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新获取'**
+  String get codexPoolRefetchModels;
+
+  /// No description provided for @codexPoolFetchingModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在向上游获取模型…'**
+  String get codexPoolFetchingModels;
+
+  /// No description provided for @codexPoolModelsFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能获取模型：{reason}'**
+  String codexPoolModelsFailed(String reason);
+
+  /// No description provided for @codexPoolModelAccounts.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count}/{total} 个账号可用'**
+  String codexPoolModelAccounts(int count, int total);
+
+  /// No description provided for @codexPoolModelMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'上游目录里没有'**
+  String get codexPoolModelMissing;
+
+  /// No description provided for @codexPoolShowHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示隐藏模型（{count}）'**
+  String codexPoolShowHidden(int count);
+
+  /// No description provided for @codexPoolHideHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起隐藏模型'**
+  String get codexPoolHideHidden;
+
+  /// No description provided for @codexPoolModelsFromUpstream.
+  ///
+  /// In zh, this message translates to:
+  /// **'从号池账号的上游目录里选；默认勾选所有账号都能用的模型。'**
+  String get codexPoolModelsFromUpstream;
+
+  /// No description provided for @codexPoolModelsSomeFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'{emails} 的目录没读到'**
+  String codexPoolModelsSomeFailed(String emails);
+
+  /// No description provided for @codexPoolNoAccountsForModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'先导入账号，才能获取上游模型'**
+  String get codexPoolNoAccountsForModels;
+
+  /// No description provided for @codexPoolContext.
+  ///
+  /// In zh, this message translates to:
+  /// **'{thousands}K 上下文'**
+  String codexPoolContext(int thousands);
 
   /// No description provided for @commonCancel.
   ///

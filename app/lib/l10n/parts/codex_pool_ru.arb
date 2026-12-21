@@ -110,12 +110,61 @@
   "codexPoolName": "Название",
   "codexPoolDefaultName": "Пул ChatGPT",
   "codexPoolModels": "Модели",
-  "codexPoolModelsHint": "Через запятую, например gpt-5.6-luna. Бесплатным аккаунтам доступны не все модели.",
   "codexPoolStrategy": "Распределение",
   "codexPoolStrategyAuto": "Сначала с наибольшим остатком",
   "codexPoolStrategyRoundRobin": "По очереди",
   "codexPoolStrategyOrdered": "По порядку; следующий, если первый недоступен",
   "codexPoolUseAll": "Все включённые аккаунты",
   "codexPoolMembers": "Аккаунты в пуле",
-  "codexPoolNeedModel": "Укажите хотя бы одну модель"
+  "codexPoolNeedModel": "Укажите хотя бы одну модель",
+  "codexPoolFetchModels": "Получить модели из источника",
+  "codexPoolRefetchModels": "Получить снова",
+  "codexPoolFetchingModels": "Запрашиваем модели у источника…",
+  "codexPoolModelsFailed": "Не удалось получить модели: {reason}",
+  "@codexPoolModelsFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolModelAccounts": "Доступна {count} из {total} аккаунтов",
+  "@codexPoolModelAccounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolModelMissing": "Нет в каталоге источника",
+  "codexPoolShowHidden": "Показать скрытые модели ({count})",
+  "@codexPoolShowHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolHideHidden": "Скрыть скрытые модели",
+  "codexPoolModelsFromUpstream": "Выбор из каталога аккаунтов пула; по умолчанию отмечены модели, доступные всем аккаунтам.",
+  "codexPoolModelsSomeFailed": "Не удалось прочитать каталог: {emails}",
+  "@codexPoolModelsSomeFailed": {
+    "placeholders": {
+      "emails": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolNoAccountsForModels": "Сначала импортируйте аккаунты, чтобы получить модели",
+  "codexPoolContext": "Контекст {thousands}K",
+  "@codexPoolContext": {
+    "placeholders": {
+      "thousands": {
+        "type": "int"
+      }
+    }
+  }
 }

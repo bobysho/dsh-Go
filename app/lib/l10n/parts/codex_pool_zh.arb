@@ -110,12 +110,61 @@
   "codexPoolName": "名称",
   "codexPoolDefaultName": "ChatGPT 号池",
   "codexPoolModels": "模型",
-  "codexPoolModelsHint": "多个用逗号分隔，例如 gpt-5.6-luna。Free 账号只能用部分模型。",
   "codexPoolStrategy": "分配方式",
   "codexPoolStrategyAuto": "剩余配额多的优先",
   "codexPoolStrategyRoundRobin": "轮流使用",
   "codexPoolStrategyOrdered": "按顺序，前面的用不了再用后面的",
   "codexPoolUseAll": "全部启用的账号",
   "codexPoolMembers": "参与的账号",
-  "codexPoolNeedModel": "至少填一个模型"
+  "codexPoolNeedModel": "至少填一个模型",
+  "codexPoolFetchModels": "获取上游模型",
+  "codexPoolRefetchModels": "重新获取",
+  "codexPoolFetchingModels": "正在向上游获取模型…",
+  "codexPoolModelsFailed": "没能获取模型：{reason}",
+  "@codexPoolModelsFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolModelAccounts": "{count}/{total} 个账号可用",
+  "@codexPoolModelAccounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolModelMissing": "上游目录里没有",
+  "codexPoolShowHidden": "显示隐藏模型（{count}）",
+  "@codexPoolShowHidden": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolHideHidden": "收起隐藏模型",
+  "codexPoolModelsFromUpstream": "从号池账号的上游目录里选；默认勾选所有账号都能用的模型。",
+  "codexPoolModelsSomeFailed": "{emails} 的目录没读到",
+  "@codexPoolModelsSomeFailed": {
+    "placeholders": {
+      "emails": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolNoAccountsForModels": "先导入账号，才能获取上游模型",
+  "codexPoolContext": "{thousands}K 上下文",
+  "@codexPoolContext": {
+    "placeholders": {
+      "thousands": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -67,7 +67,20 @@ const _channels = ModelChannels(
 class _Host {
   final calls = <String>[];
   final pools = <(String? id, String name, List<String> models, ModelChannelPool pool)>[];
+
+  /// The account sets the catalog was asked for, in order.
+  final catalogAsks = <List<String>>[];
 }
+
+/// Two accounts asked: one model both serve, one only one serves, one hidden.
+const _catalog = CodexModelCatalog(
+  asked: 2,
+  models: [
+    CodexCatalogModel(id: 'gpt-reserve', name: 'GPT-Reserve', accounts: 2),
+    CodexCatalogModel(id: 'gpt-6-luna', name: 'GPT-6-Luna', listed: true, contextWindow: 272000, accounts: 2),
+    CodexCatalogModel(id: 'gpt-6-sol', name: 'GPT-6-Sol', listed: true, accounts: 1),
+  ],
+);
 
 class _FakeActions extends CodexAccountActions {
   _FakeActions(super.ref, this.host);
@@ -78,6 +91,12 @@ class _FakeActions extends CodexAccountActions {
   Future<CodexAccount> setDisabled(String id, {required bool disabled}) async {
     host.calls.add('disable $id $disabled');
     return _free;
+  }
+
+  @override
+  Future<CodexModelCatalog> models(List<String> accountIds) async {
+    host.catalogAsks.add(List.of(accountIds));
+    return _catalog;
   }
 
   @override
@@ -164,29 +183,62 @@ void main() {
     expect(host.calls, ['disable acct-0000000001 true', 'refresh all']);
   });
 
-  testWidgets('the pool form saves name, models, strategy and the chosen accounts', (tester) async {
+  testWidgets('models come from the upstream catalog: listed ones every account serves are ticked, hidden folded', (
+    tester,
+  ) async {
     final host = _Host();
     await _pump(tester, const CodexPoolFormPage(), _overrides(host));
     final l10n = appL10n;
+    // Asked on open, for every enabled account (no members chosen yet).
+    expect(host.catalogAsks, [<String>[]]);
+    expect(find.text('GPT-6-Luna'), findsOneWidget);
+    expect(find.text('gpt-6-luna · ${l10n.codexPoolModelAccounts(2, 2)} · ${l10n.codexPoolContext(272)}'), findsOneWidget);
+    expect(find.text('gpt-6-sol · ${l10n.codexPoolModelAccounts(1, 2)}'), findsOneWidget);
+    expect(find.text('GPT-Reserve'), findsNothing);
+    await tester.tap(find.text(l10n.codexPoolShowHidden(1)));
+    await _settle(tester);
+    expect(find.text('GPT-Reserve'), findsOneWidget);
+
     await tester.enterText(find.byKey(const ValueKey('codex-pool-name')), 'My pool');
-    await tester.enterText(find.byKey(const ValueKey('codex-pool-models')), 'gpt-5.6-luna, gpt-6-luna');
+    await tester.tap(find.byKey(const ValueKey('codex-pool-model-gpt-6-sol')));
     await tester.tap(find.text(l10n.codexPoolStrategyOrdered));
+    // Choosing accounts asks the catalog again for that set.
     await tester.tap(find.byKey(const ValueKey('codex-pool-member-acct-0000000002')));
     await _settle(tester);
+    expect(host.catalogAsks.last, ['acct-0000000002']);
     await tester.tap(find.byKey(const ValueKey('codex-pool-save')));
     await _settle(tester);
     final (id, name, models, pool) = host.pools.single;
     // Records compare lists by identity, so lists are checked on their own.
     expect((id, name, pool.strategy), (null, 'My pool', 'ordered'));
-    expect(models, ['gpt-5.6-luna', 'gpt-6-luna']);
+    expect(models, ['gpt-6-luna', 'gpt-6-sol']);
     expect(pool.accountIds, ['acct-0000000002']);
+  });
+
+  testWidgets('an edited pool keeps its models; one the catalog lacks is flagged and can be unticked', (tester) async {
+    final host = _Host();
+    const stale = ModelChannel(
+      id: 'chatgpt-pool',
+      name: 'ChatGPT 号池',
+      models: ['gpt-6-luna', 'gpt-old'],
+      fits: {'codex'},
+      pool: ModelChannelPool(),
+    );
+    await _pump(tester, const CodexPoolFormPage(existing: stale), _overrides(host));
+    final l10n = appL10n;
+    expect(find.text('gpt-old'), findsOneWidget);
+    expect(find.text(l10n.codexPoolModelMissing), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('codex-pool-model-gpt-old')));
+    await tester.tap(find.byKey(const ValueKey('codex-pool-save')));
+    await _settle(tester);
+    expect(host.pools.single.$3, ['gpt-6-luna']);
   });
 
   testWidgets('the pool form will not save without a model', (tester) async {
     final host = _Host();
     await _pump(tester, const CodexPoolFormPage(), _overrides(host));
     final l10n = appL10n;
-    await tester.enterText(find.byKey(const ValueKey('codex-pool-models')), ' , ');
+    await tester.tap(find.byKey(const ValueKey('codex-pool-model-gpt-6-luna')));
     await tester.tap(find.byKey(const ValueKey('codex-pool-save')));
     await _settle(tester);
     expect(find.text(l10n.codexPoolNeedModel), findsOneWidget);
