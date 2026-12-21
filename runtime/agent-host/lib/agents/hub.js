@@ -26,8 +26,8 @@
 // Claude and Codex queue input sent while a turn runs; an ACP agent takes one
 // prompt at a time, so the hub keeps that queue for it (#hold, #drain) and
 // announces it with the same `pending.changed` events the native queues emit.
-import { createHash, randomUUID } from 'node:crypto';
-import { accessSync, constants, statSync } from 'node:fs';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { accessSync, constants, readFileSync, statSync } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
@@ -38,7 +38,7 @@ import { WslScanner, indexWslMatches } from './wsl-scan.js';
 import { installationOf, installAgent } from './agent-install.js';
 import { CustomAcpAgents, customAgentRow } from './custom-acp.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
-import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, listApiKeys, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
+import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, credentialScopeOf, listApiKeys, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
 import { attachCustomAcpEnv, attachPresetAcpChannel, channelHomeSlug, cleanChannelHome, resolveAcpChannelEnv, resolveQwenArgs } from './acp-env.js';
 import { detectOAuth, nativeProtocolOf } from './oauth-detect.js';
 import { Asks, permissionOf } from './asks.js';
@@ -54,6 +54,24 @@ import { Rooms } from './rooms.js';
 import { activeChannelSummary, listChannelModels, ModelChannels, targetIdsOf } from './channels.js';
 import { CodexAccounts } from './codex-accounts.js';
 import { CodexPoolRouter } from './codex-pool.js';
+
+/** Gateway path prefix of a pool channel called directly with its pool key: /gw/pool-<channelId>/v1. */
+const POOL_SLUG_PREFIX = 'pool-';
+/**
+ * The gateway's preferred loopback port, stable per data root (47100-47899), so the address the DSH
+ * engine stored for a pool survives host restarts; a taken port falls back to a free one.
+ */
+const poolGatewayPortOf = dataRoot => 47100 + (Number.parseInt(credentialScopeOf(dataRoot), 16) % 800);
+
+/** Whether the channel registry has a pool given to the DSH engine (then the gateway must be up). */
+function hasPoolForDsh(file) {
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    return Array.isArray(parsed?.channels) && parsed.channels.some(channel => channel?.pool && channel.dsh);
+  } catch {
+    return false;
+  }
+}
 import { SessionCost } from './session-cost.js';
 import { DEFAULT_MODE_OPTION, isAutoApprovablePermission, isBypassMode, SessionModes, SYNTHETIC_BYPASS_OPTION } from './session-modes.js';
 import { SessionSettings } from './session-settings.js';
@@ -399,6 +417,11 @@ export class AgentHub {
   async #backends() {
     this.#module ??= this.#load().then(async module => {
       this.#vendor = module;
+      // A pool given to the DSH engine is called by the engine, not by an agent we start: the gateway
+      // has to be listening from the start, on its stable port.
+      if (hasPoolForDsh(join(this.#dataRoot, 'model-channels.json'))) {
+        queueMicrotask(() => { this.#ensureGateway().catch(() => {}); });
+      }
       useInstalledClaudeSdk(module, this.#dataRoot);
       const customSpecs = await this.#custom.list();
       const dshSpec = this.#dshAgent
@@ -915,6 +938,8 @@ export class AgentHub {
         // A pool channel becomes one candidate per ChatGPT account; other routes pass through.
         resolveRoute: (slug, context) => this.#expandPoolRoute(this.#resolveGatewayRoute(slug, slugOf), context),
         observe: event => this.#poolRouter?.observe(event),
+        authorize: (slug, token) => this.#authorizePool(slug, token),
+        preferredPort: poolGatewayPortOf(this.#dataRoot),
         log: this.#debug,
       });
     }
@@ -925,6 +950,11 @@ export class AgentHub {
   #resolveGatewayRoute(slug, slugOf) {
     if (!this.#vendor || typeof this.#vendor.fileChannelTokens !== 'function') return null;
     const channels = this.#getChannels(this.#vendor);
+    if (slug.startsWith(POOL_SLUG_PREFIX)) {
+      const id = slug.slice(POOL_SLUG_PREFIX.length);
+      const pool = channels.resolvePool(id);
+      return pool ? { backendId: `pool:${id}`, channel: pool.channel, token: pool.token, fallbacks: pool.fallbacks, nativeProtocol: 'responses' } : null;
+    }
     for (const backendId of targetIdsOf(this.#backendMap)) {
       if (slugOf(backendId) !== slug) continue;
       const resolved = channels.resolveForBackend(backendId);
@@ -1001,6 +1031,28 @@ export class AgentHub {
   /** The upstream model catalog of the given pool accounts (none: every enabled one), merged per model. */
   codexAccountModels(ids) {
     return this.#accountOp(accounts => accounts.models(ids));
+  }
+
+  /** A request on /gw/pool-<id> may present that pool's key instead of the loopback token. */
+  #authorizePool(slug, token) {
+    if (!slug.startsWith(POOL_SLUG_PREFIX) || !this.#vendor || typeof this.#vendor.fileChannelTokens !== 'function') return false;
+    const expected = this.#getChannels(this.#vendor).resolvePool(slug.slice(POOL_SLUG_PREFIX.length))?.token;
+    if (typeof expected !== 'string' || !expected) return false;
+    const a = Buffer.from(token, 'utf8');
+    const b = Buffer.from(expected, 'utf8');
+    return a.length === b.length && timingSafeEqual(a, b);
+  }
+
+  /**
+   * The address the DSH engine (or any local client) calls a pool channel at, with its pool key as
+   * the bearer token; starts the gateway when needed. Only loopback: the engine runs on this host.
+   */
+  async codexPoolEndpoint(id) {
+    await this.#channelOp(channels => {
+      if (!channels.resolvePool(id)) throw new AgentError('unknown-channel', 'no such pool channel on this host');
+    });
+    const gateway = await this.#ensureGateway();
+    return { baseUrl: `http://127.0.0.1:${gateway.status().port}/gw/${POOL_SLUG_PREFIX}${id}/v1` };
   }
 
   gatewayStatus() {

@@ -417,6 +417,10 @@ export function createAgentCommands(hub, {
     async 'codex-account-refresh'(message) {
       return hub.codexAccountRefresh(accountIdOf(message, true));
     },
+    async 'codex-pool-endpoint'(message) {
+      // Where a local client (the DSH engine) calls this pool with its pool key; never the key itself.
+      return hub.codexPoolEndpoint(channelIdOf(message));
+    },
     async 'codex-account-models'(message) {
       // `accountIds`: the pool's accounts; omitted or empty asks every enabled account.
       const ids = message.accountIds ?? [];

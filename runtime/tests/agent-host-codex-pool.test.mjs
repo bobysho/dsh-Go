@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CodexAccounts, quotaFromHeaders, quotaFromUsage, usedPercentOf } from '../agent-host/lib/agents/codex-accounts.js';
 import { CodexPoolRouter, poolOf } from '../agent-host/lib/agents/codex-pool.js';
-import { createChannelGateway } from '../agent-host/lib/agents/gateway.js';
+import { chatGptCodexBody, createChannelGateway, finalResponseFromSse } from '../agent-host/lib/agents/gateway.js';
 import { createAgentCommands, runAgentCommand } from '../agent-host/lib/agents/commands.js';
 import { AgentHub } from '../agent-host/lib/agents/hub.js';
 
@@ -124,7 +124,16 @@ async function mockChatGpt(t) {
     if (url.pathname === '/codex/responses') {
       const body = await bodyOf(req);
       const account = req.headers['chatgpt-account-id'];
-      calls.responses.push({ account, auth: req.headers.authorization, originator: req.headers.originator, model: body.model, session: req.headers.session_id });
+      calls.responses.push({ account, auth: req.headers.authorization, originator: req.headers.originator, model: body.model, session: req.headers.session_id, body });
+      // The real backend's rules (measured): list input, stream on, store off, no sampling knobs.
+      const broken = !Array.isArray(body.input) ? 'Input must be a list'
+        : body.stream !== true ? 'Stream must be set to true'
+          : body.store !== false ? 'Store must be set to false'
+            : ['temperature', 'top_p', 'metadata', 'previous_response_id', 'truncation', 'user'].find(k => k in body);
+      if (broken) {
+        res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify({ detail: String(broken) }));
+        return;
+      }
       const queue = plan.get(account) ?? [];
       const status = queue.length ? queue.shift() : 200;
       if (status !== 200) {
@@ -150,6 +159,30 @@ async function mockChatGpt(t) {
   });
   t.after(() => server.close());
   return { server, calls, plan, used };
+}
+
+/**
+ * A gateway with one pool channel reachable the way the DSH engine calls it: /gw/pool-<id>/v1 with the
+ * pool key (no loopback token), as the hub wires it (resolveRoute by slug + authorize).
+ */
+async function directPoolGateway(t, mock, accounts, { preferredPort } = {}) {
+  const router = new CodexPoolRouter({ accounts, upstreamBase: `${mock.server.url}/codex` });
+  const channel = { id: 'gpt', name: 'GPT Pool', endpoints: { responses: 'unused' }, models: ['gpt-5.6-luna'], transport: 'gateway', authHeader: 'auto', headers: {}, modelSlots: {}, pool: poolOf({ strategy: 'auto' }) };
+  const gateway = createChannelGateway({
+    resolveRoute: async (slug, context) => (slug === 'pool-gpt' ? router.expand({ backendId: 'pool:gpt', channel, token: 'dsh-pool-key', fallbacks: [] }, context) : null),
+    observe: event => router.observe(event),
+    authorize: (slug, token) => slug === 'pool-gpt' && token === 'dsh-pool-key',
+    preferredPort,
+  });
+  const started = await gateway.ensureStarted();
+  t.after(() => gateway.close());
+  const url = `http://127.0.0.1:${started.port}/gw/pool-gpt/v1`;
+  const ask = (body, key = 'dsh-pool-key') => fetch(`${url}/responses`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return { ask, url, port: started.port, gateway };
 }
 
 function accountsWith(t, mock, extra = {}) {
@@ -279,6 +312,58 @@ test('the upstream model catalog is merged per model across the pool, failing ac
   assert.equal(two.failed.length, 0);
   accounts.update(a1, { disabled: true });
   assert.equal((await accounts.models()).asked, 2); // a disabled account is not asked unless named
+});
+
+test('ChatGPT Codex body rules and folding a Responses stream', () => {
+  const out = chatGptCodexBody({ model: 'm', input: 'hi', stream: false, store: true, temperature: 0.2, top_p: 1, metadata: {}, user: 'u', truncation: 'auto', previous_response_id: 'r', service_tier: 'auto', max_output_tokens: 9, prompt_cache_key: 'k' });
+  assert.deepEqual(out, { model: 'm', input: [{ role: 'user', content: 'hi' }], stream: true, store: false, max_output_tokens: 9, prompt_cache_key: 'k' });
+  assert.equal(chatGptCodexBody({ input: [], service_tier: 'priority' }).service_tier, 'priority');
+  const sse = 'event: response.created\ndata: {"type":"response.created","response":{"id":"r","status":"in_progress"}}\n\n'
+    + 'event: response.completed\ndata: {"type":"response.completed","response":{"id":"r","status":"completed","output":[]}}\n\n';
+  assert.deepEqual(finalResponseFromSse(sse), { id: 'r', status: 'completed', output: [] });
+  assert.equal(finalResponseFromSse('event: x\ndata: {}\n\n'), null);
+});
+
+test('the DSH engine reaches a pool with its pool key: body fixed for the backend, non-streaming folded, conversation kept', async t => {
+  const mock = await mockChatGpt(t);
+  const { accounts } = accountsWith(t, mock);
+  accounts.import([exported(1), exported(2)]);
+  const { ask } = await directPoolGateway(t, mock, accounts);
+  assert.equal((await ask({ model: 'gpt-5.6-luna', input: [] }, 'wrong-key')).status, 401);
+  assert.equal(mock.calls.responses.length, 0);
+
+  // What the DSH engine sends (captured from dsh 0.3.0-rc.3): streamed, unstored, system message in input, cache key = session.
+  const dshBody = { model: 'gpt-5.6-luna', stream: true, store: false, prompt_cache_key: 'session-A', max_output_tokens: 4096, input: [{ role: 'system', content: 'be brief' }, { role: 'user', content: 'hi' }] };
+  const streamed = await ask(dshBody);
+  assert.equal(streamed.status, 200);
+  assert.match(await streamed.text(), /hi from/);
+  const first = mock.calls.responses.at(-1).account;
+
+  // Another client: non-streaming, a temperature, a string input. Fixed for the backend, the stream folded into JSON.
+  const plain = await ask({ model: 'gpt-5.6-luna', input: 'hi', stream: false, temperature: 0.3, prompt_cache_key: 'session-A' });
+  assert.equal(plain.status, 200);
+  assert.match(plain.headers.get('content-type'), /application\/json/);
+  const json = await plain.json();
+  assert.equal(json.status, 'completed');
+  const sent = mock.calls.responses.at(-1).body;
+  assert.deepEqual([sent.stream, sent.store, 'temperature' in sent, Array.isArray(sent.input)], [true, false, false, true]);
+  // Same prompt_cache_key, same account (affinity from the body, not a header).
+  assert.equal(mock.calls.responses.at(-1).account, first);
+});
+
+test('the gateway takes its preferred port, and any free port when that one is busy', async t => {
+  const mock = await mockChatGpt(t);
+  const { accounts } = accountsWith(t, mock);
+  accounts.import([exported(1)]);
+  const probe = createServer();
+  await new Promise(r => probe.listen(0, '127.0.0.1', r));
+  const busy = probe.address().port;
+  const first = await directPoolGateway(t, mock, accounts, { preferredPort: busy });
+  assert.notEqual(first.port, busy);
+  await new Promise(r => probe.close(r));
+  const second = await directPoolGateway(t, mock, accounts, { preferredPort: busy });
+  assert.equal(second.port, busy);
+  assert.equal((await second.ask({ model: 'gpt-5.6-luna', input: [{ role: 'user', content: 'x' }], stream: true, store: false })).status, 200);
 });
 
 test('pool settings are validated', () => {
@@ -447,6 +532,20 @@ test('bridge ops: import accounts, list them without tokens, save a pool channel
   const native = existsSync(nativeFile) ? readFileSync(nativeFile, 'utf8') : '';
   assert.match(native, /127\.0\.0\.1:\d+\/gw\/codex\/v1/);
   assert.doesNotMatch(native, /eyJ|rt-1-0|dsh-pool-/);
+
+  // The DSH engine's way in: a loopback address on the pool's own path, called with the pool key.
+  const keyed = await f.run({ op: 'channel-save', channelId: channel.id, name: 'GPT Pool', models: ['gpt-5.6-luna'], pool: { accountIds: ids, strategy: 'auto' }, key: 'dsh-pool-test-key' });
+  assert.equal(keyed.ok, true, JSON.stringify(keyed));
+  const endpoint = await f.run({ op: 'codex-pool-endpoint', channelId: channel.id });
+  assert.equal(endpoint.ok, true, JSON.stringify(endpoint));
+  assert.match(endpoint.result.baseUrl, new RegExp(`^http://127\\.0\\.0\\.1:\\d+/gw/pool-${channel.id}/v1$`));
+  assert.doesNotMatch(JSON.stringify(endpoint), /dsh-pool-test-key/);
+  const models = url => fetch(`${endpoint.result.baseUrl}/models`, { headers: { authorization: `Bearer ${url}` } });
+  assert.equal((await models('nope')).status, 401);
+  const poolModels = await models('dsh-pool-test-key');
+  assert.equal(poolModels.status, 200);
+  assert.deepEqual((await poolModels.json()).data.map(m => m.id), ['gpt-5.6-luna']);
+  assert.equal((await f.run({ op: 'codex-pool-endpoint', channelId: 'not-a-pool' })).ok, false);
 
   const disabled = await f.run({ op: 'codex-account-update', accountId: ids[0], disabled: true, note: 'spare' });
   assert.equal(disabled.result.account.disabled, true);

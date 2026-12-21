@@ -5059,6 +5059,16 @@
       }
     }
   },
+  "codexPoolGiveDsh": "交给 DSH 主聊天",
+  "codexPoolGiveDshHint": "打开后主聊天的模型选择里会出现这个号池的模型；手机上不装 Codex 也能用。",
+  "codexPoolDshFailed": "没能交给 DSH：{reason}",
+  "@codexPoolDshFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "commonCancel": "取消",
   "commonRetry": "重试",
   "commonClose": "关闭",

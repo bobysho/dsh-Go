@@ -14389,6 +14389,24 @@ abstract class L10n {
   /// **'{thousands}K 上下文'**
   String codexPoolContext(int thousands);
 
+  /// No description provided for @codexPoolGiveDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'交给 DSH 主聊天'**
+  String get codexPoolGiveDsh;
+
+  /// No description provided for @codexPoolGiveDshHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开后主聊天的模型选择里会出现这个号池的模型；手机上不装 Codex 也能用。'**
+  String get codexPoolGiveDshHint;
+
+  /// No description provided for @codexPoolDshFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能交给 DSH：{reason}'**
+  String codexPoolDshFailed(String reason);
+
   /// No description provided for @commonCancel.
   ///
   /// In zh, this message translates to:

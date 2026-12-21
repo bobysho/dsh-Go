@@ -8715,6 +8715,18 @@ class L10nRu extends L10n {
   }
 
   @override
+  String get codexPoolGiveDsh => 'Использовать в чатах DSH';
+
+  @override
+  String get codexPoolGiveDshHint =>
+      'Модели пула появятся в выборе модели основного чата; работает на телефоне без Codex.';
+
+  @override
+  String codexPoolDshFailed(String reason) {
+    return 'Не удалось передать в DSH: $reason';
+  }
+
+  @override
   String get commonCancel => 'Отмена';
 
   @override

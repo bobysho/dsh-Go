@@ -20,6 +20,8 @@
 //     参与的账号
 //   ╭ 全部启用的账号                                ✓ ╮
 //   ╰ a@example.com  /  b@example.com …                ╯
+//   ╭ 交给 DSH 主聊天                              (●) ╮
+//   ╰ 主聊天的模型选择里会出现这个号池的模型…          ╯
 // ```
 
 import 'dart:async';
@@ -31,6 +33,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/codex_accounts_state.dart';
+import '../../../state/providers_state.dart' show customProvidersProvider;
 import '../../common/list_page_row.dart';
 import '../../features/feature_widgets.dart' show FeatureNote;
 import '../../providers/provider_widgets.dart' show FormFieldBlock;
@@ -76,6 +79,9 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
   bool _showHidden = false;
   bool _saving = false;
   String? _modelsError;
+
+  /// The pool is (to be) given to the DSH engine, so the main chat can pick its models.
+  late bool _giveDsh = widget.existing?.dsh != null;
 
   @override
   void initState() {
@@ -123,6 +129,8 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final accounts = ref.watch(codexAccountsProvider).value ?? const <CodexAccount>[];
+    // Kept loaded: giving the pool to DSH edits the engine's provider list.
+    ref.watch(customProvidersProvider);
     final existing = widget.existing;
     return AppPage.list(
       title: existing == null ? l10n.codexPoolCreate : l10n.codexPoolEdit,
@@ -199,6 +207,19 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
               ),
           ],
         ),
+        const SizedBox(height: 24),
+        ListPageCard(
+          children: [
+            ListPageRow(
+              key: const ValueKey('codex-pool-give-dsh'),
+              title: l10n.codexPoolGiveDsh,
+              subtitle: l10n.codexPoolGiveDshHint,
+              subtitleMaxLines: 3,
+              trailing: Switch(value: _giveDsh, onChanged: (on) => setState(() => _giveDsh = on)),
+              onTap: () => setState(() => _giveDsh = !_giveDsh),
+            ),
+          ],
+        ),
         if (existing != null) ...[
           const SizedBox(height: 24),
           ListPageCard(
@@ -241,8 +262,14 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
     final name = _name.text.trim().isEmpty ? l10n.codexPoolDefaultName : _name.text.trim();
     final messenger = ScaffoldMessenger.maybeOf(context);
     setState(() => _saving = true);
+    final actions = ref.read(codexAccountActionsProvider);
+    // The catalog's context windows go to the engine with the models (the engine sizes prompts by them).
+    final contextWindows = {
+      for (final model in _catalog?.models ?? const <CodexCatalogModel>[]) model.id: ?model.contextWindow,
+    };
+    ModelChannel saved;
     try {
-      await ref.read(codexAccountActionsProvider).savePool(
+      saved = await actions.savePool(
         id: widget.existing?.id,
         name: name,
         models: List.of(_models),
@@ -254,11 +281,27 @@ class _CodexPoolFormPageState extends ConsumerState<CodexPoolFormPage> {
           affinity: widget.existing?.pool?.affinity ?? true,
         ),
       );
+    } on Object catch (error) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text(l10n.codexPoolActionFailed(error is DshException ? error.message : '$error'))),
+      );
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+    try {
+      // The pool is saved either way; the DSH side follows the switch (and the new models).
+      if (_giveDsh && saved.dsh == null) {
+        await actions.givePoolToDsh(saved, contextWindows: contextWindows);
+      } else if (!_giveDsh && saved.dsh != null) {
+        await actions.takePoolFromDsh(saved);
+      } else if (_giveDsh) {
+        await actions.syncPoolDsh(saved, contextWindows: contextWindows);
+      }
       Feel.tick();
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error) {
       messenger?.showSnackBar(
-        SnackBar(content: Text(l10n.codexPoolActionFailed(error is DshException ? error.message : '$error'))),
+        SnackBar(content: Text(l10n.codexPoolDshFailed(error is DshException ? error.message : '$error'))),
       );
     } finally {
       if (mounted) setState(() => _saving = false);

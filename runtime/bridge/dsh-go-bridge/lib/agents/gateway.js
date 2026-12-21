@@ -59,6 +59,40 @@ const NON_RETRYABLE_400_RE = /context_length_exceeded|maximum context length|pro
 const RETRYABLE_400_RE = /insufficient_quota|quota exceeded|exceeded your current quota|insufficient[ _-]?balance|balance is not enough|out of credits|credit balance|billing|rate[ _-]?limit|concurrency limit|too many concurrent|model_not_found|model .* (?:deprecated|decommissioned|not available|does not exist)|余额不足|额度耗尽|额度不足|并发超限|模型已下线/i;
 const RETRYABLE_SSE_ERROR_RE = /rate[ _-]?limit|quota|overloaded|insufficient[ _-]?balance|temporarily unavailable|server_error|internal error|503|529|429/i;
 
+// The ChatGPT Codex backend (pool accounts) rejects these Responses fields with HTTP 400
+// ("Unsupported parameter"), measured against chatgpt.com/backend-api/codex/responses.
+const CHATGPT_CODEX_UNSUPPORTED = ['temperature', 'top_p', 'metadata', 'previous_response_id', 'truncation', 'user'];
+
+/**
+ * A Responses request body as the ChatGPT Codex backend takes it: `input` must be a list, `store`
+ * must be false and `stream` true (a non-streaming client gets the stream folded, see
+ * finalResponseFromSse), unsupported fields dropped. Everything else is passed as sent.
+ */
+export function chatGptCodexBody(body) {
+  const out = { ...body };
+  for (const field of CHATGPT_CODEX_UNSUPPORTED) delete out[field];
+  // Only explicit tiers the plan has are accepted; 'auto'/'default' mean "whatever applies" anyway.
+  if (out.service_tier === 'auto' || out.service_tier === 'default') delete out.service_tier;
+  if (typeof out.input === 'string') out.input = [{ role: 'user', content: out.input }];
+  out.store = false;
+  out.stream = true;
+  return out;
+}
+
+/** The final response object of a Responses SSE stream (completed, failed or incomplete), or null. */
+export function finalResponseFromSse(text) {
+  let final = null;
+  for (const block of String(text).split(/\r?\n\r?\n/)) {
+    const data = block.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
+    if (!data || data === '[DONE]') continue;
+    try {
+      const event = JSON.parse(data);
+      if (event?.response && /^response\.(completed|failed|incomplete)$/.test(event.type)) final = event.response;
+    } catch {}
+  }
+  return final;
+}
+
 /** Deterministic short lowercase slug (< 16 chars, safe for Codex validateCodexBaseUrl). */
 export function backendSlugFor(backendId) {
   const key = String(backendId ?? '');
@@ -450,6 +484,13 @@ export function createChannelGateway({
   // Optional feedback hook, called once per upstream inference response with
   // { backendKey, channel, status, headers } (the account pool reads quota and 401s from it).
   observe,
+  // Optional extra credential check for requests that do not carry the loopback token:
+  // (slug, presentedToken) => boolean|Promise<boolean>. Pool channels use it to accept their own
+  // pool key on /gw/pool-<id>, so a client with a long-lived key (the DSH engine) can call in.
+  authorize,
+  // Port to try first; a busy port falls back to a free one. A stable port keeps addresses that
+  // clients stored (the DSH engine's provider baseURL) valid across restarts.
+  preferredPort,
 } = {}) {
   let server = null;
   let starting = null;
@@ -833,6 +874,14 @@ export function createChannelGateway({
           }
         }
 
+        // A ChatGPT pool account only takes streamed, unstored Responses requests without some fields.
+        const poolAccount = Boolean(cand.channel?.poolAccountId) && upstreamProtocol === 'responses';
+        if (poolAccount) {
+          try {
+            outgoingBody = JSON.stringify(chatGptCodexBody(JSON.parse(Buffer.isBuffer(outgoingBody) ? outgoingBody.toString('utf8') : outgoingBody)));
+          } catch {}
+        }
+
         const headers = buildUpstreamHeaders(upstreamProtocol, cand.token, cand.channel, req.headers, translated, true);
         const t0 = performance.now();
         const { promise, clearTtfb, didTimeout } = fetchWithTtfb(url, { method: 'POST', headers, body: outgoingBody }, downstreamSignal);
@@ -919,6 +968,21 @@ export function createChannelGateway({
             break;
           }
 
+          // The pool account was asked to stream (it must); fold the stream into the one response asked for.
+          let folded = false;
+          if (poolAccount) {
+            const final = finalResponseFromSse(bodyBuf.toString('utf8'));
+            if (!final) {
+              stat.lastError = 'upstream stream ended without a final response';
+              lastStatus = 502;
+              lastErrorBody = JSON.stringify(formatProtocolError(inboundProtocol, 502, 'upstream_error', stat.lastError));
+              if (i + 1 < candidates.length) stat.failovers += 1;
+              break;
+            }
+            bodyBuf = Buffer.from(JSON.stringify(final));
+            folded = true;
+          }
+
           cooldowns.delete(key);
           recordCommittedRoute(backendKey, cand, isFailover, requestedModel, targetModel);
           stat.lastLatencyMs = Math.max(0, Math.round(performance.now() - t0));
@@ -926,7 +990,10 @@ export function createChannelGateway({
           committed = true;
 
           if (!translated) {
-            res.writeHead(upRes.status, copyPassthroughHeaders(upRes.headers, 'application/json; charset=utf-8'));
+            const passHeaders = copyPassthroughHeaders(upRes.headers, 'application/json; charset=utf-8');
+            // The upstream answered as a stream; the folded body is JSON.
+            if (folded) passHeaders['content-type'] = 'application/json; charset=utf-8';
+            res.writeHead(upRes.status, passHeaders);
             res.end(redactBuffer(bodyBuf, secrets));
             return;
           }
@@ -1131,7 +1198,12 @@ export function createChannelGateway({
       // Authenticate before parsing subpath segments so malformed unauthenticated requests always 401.
       const presented = extractInboundToken(req, url);
       if (!tokensEqual(presented, loopbackToken)) {
-        return sendJson(res, 401, { error: { type: 'authentication_error', message: 'invalid gateway token' } });
+        const slug = /^\/gw\/([a-z0-9-]+)/.exec(url.pathname)[1];
+        let allowed = false;
+        if (typeof presented === 'string' && presented && typeof authorize === 'function') {
+          try { allowed = Boolean(await authorize(slug, presented)); } catch {}
+        }
+        if (!allowed) return sendJson(res, 401, { error: { type: 'authentication_error', message: 'invalid gateway token' } });
       }
 
       parsed = parseInboundRoute(req.method, url);
@@ -1145,12 +1217,6 @@ export function createChannelGateway({
         return sendJson(res, 404, { error: { type: 'not_found', message: 'unsupported gateway endpoint' } });
       }
 
-      route = typeof resolveRoute === 'function' ? await resolveRoute(parsed.slug, { headers: req.headers }) : null;
-      if (!route || !route.channel) {
-        return sendJson(res, 404, { error: { type: 'route_not_found', message: `no active route for ${parsed.slug}` } });
-      }
-      if (route.backendId) slugToBackend.set(parsed.slug, route.backendId);
-
       downstreamAbort = new AbortController();
       onClose = () => {
         if (!res.writableEnded) downstreamAbort.abort(new Error('client_disconnected'));
@@ -1158,13 +1224,29 @@ export function createChannelGateway({
       res.on('close', onClose);
       req.on('aborted', onClose);
 
+      // The body is read before the route is chosen: a pool picks the account by the conversation,
+      // which some clients (the DSH engine) name only in the body's prompt_cache_key.
+      let rawBody = null;
+      let promptCacheKey;
+      if (parsed.kind !== 'models') {
+        rawBody = await readBodyBuffer(req, MAX_BODY_BYTES);
+        if (downstreamAbort.signal.aborted) return;
+        try {
+          const key = JSON.parse(rawBody.toString('utf8'))?.prompt_cache_key;
+          if (typeof key === 'string' && key) promptCacheKey = key;
+        } catch {}
+      }
+
+      route = typeof resolveRoute === 'function' ? await resolveRoute(parsed.slug, { headers: req.headers, promptCacheKey }) : null;
+      if (!route || !route.channel) {
+        return sendJson(res, 404, { error: { type: 'route_not_found', message: `no active route for ${parsed.slug}` } });
+      }
+      if (route.backendId) slugToBackend.set(parsed.slug, route.backendId);
+
       if (parsed.kind === 'models') {
         await handleModelsRequest(req, res, parsed, route, downstreamAbort.signal);
         return;
       }
-
-      const rawBody = await readBodyBuffer(req, MAX_BODY_BYTES);
-      if (downstreamAbort.signal.aborted) return;
 
       if (parsed.kind === 'count_tokens') {
         await handleCountTokens(req, res, parsed, route, rawBody, downstreamAbort.signal);
@@ -1204,11 +1286,19 @@ export function createChannelGateway({
           });
         });
         const tok = randomBytes(16).toString('hex');
-        srv.once('error', err => {
+        const wanted = Number.isInteger(preferredPort) && preferredPort > 0 && preferredPort < 65536 ? preferredPort : 0;
+        srv.on('error', err => {
+          // The preferred port is taken (another host, another app): any free port will do.
+          if (err?.code === 'EADDRINUSE' && wanted && srv.listenAttempt === wanted) {
+            srv.listenAttempt = 0;
+            srv.listen(0, '127.0.0.1');
+            return;
+          }
           starting = null;
           reject(err);
         });
-        srv.listen(0, '127.0.0.1', () => {
+        srv.listenAttempt = wanted;
+        srv.listen(wanted, '127.0.0.1', () => {
           const addr = srv.address();
           server = srv;
           host = '127.0.0.1';

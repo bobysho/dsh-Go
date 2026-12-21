@@ -438,6 +438,7 @@ models.json 里写成：
 | `codex-account-update` | `accountId,note?,disabled?` | `{account:A}`；`note` 为空串或 null 清除 |
 | `codex-account-remove` | `accountId` | `{}`；同时删凭据库条目，号池里留下的 id 选路时忽略 |
 | `codex-account-refresh` | `accountId?` | 有 id 回 `{account:A}`；省略时逐个刷新全部启用账号并回 `{accounts:[A]}` |
+| `codex-pool-endpoint` | `channelId` | `{baseUrl}`：本机客户端（DSH 引擎）直接调用该号池的回环地址 `http://127.0.0.1:<port>/gw/pool-<channelId>/v1`，必要时先启动网关；不回池 Key；不是号池回 `unknown-channel` |
 | `codex-account-models` | `accountIds?`（空或省略：全部启用账号） | `{models:[{id,name,listed,contextWindow?,accounts}],asked,failed:[{accountId,email,error}]}`：逐个账号读上游 Codex 模型目录后按模型合并；`accounts` 为 `asked` 个账号里能用它的数量，`listed` 为目录自己的"在选择器里显示"；单个账号失败只记进 `failed` |
 
 - `A = {id,email,planType?,chatgptAccountId,note?,disabled?,requiresReauth?,reauthReason?,tokenExpiresAt?,quota?,usedPercent?,quotaError?,lastUsedAt?,createdAt}`；`id` 为 `acct-` + 10 位十六进制（ChatGPT 账号 id + 用户 id 的哈希，Team 同空间多成员互不冲突）。`quota = {planType?,limitReached,windows:[{kind:'primary'|'secondary',usedPercent,windowMinutes?,resetAt?}],fetchedAt}`（毫秒时间戳；Free 只有一个 30 天 primary 窗口）；`usedPercent` 为未到重置时间的窗口里的最大已用百分比。
@@ -451,6 +452,13 @@ models.json 里写成：
 - `accountIds` 为空表示全部启用账号；`strategy`：`auto`（剩余配额多的优先，持平时最久未用优先，缺省）、`round-robin`（逐请求轮换）、`ordered`（按 `accountIds` 顺序，后面的作备用）；`floorPercent` 0–50，剩余配额低于它的账号跳过（全部低于时仍按最早重置顺序尝试，让客户端看到上游自己的限额错误）；`affinity` 缺省开，同一会话（请求头 `session_id`/`conversation_id`）留在上次成功的账号上。
 - 号池渠道固定 `transport:'gateway'`、`endpoints:{responses:'https://chatgpt.com/backend-api/codex'}`，忽略请求里的地址、`authHeader`、`extraEnv` 与 `piProvider`；新建不需要 `key`，主机生成随机池 Key（`dsh-pool-…`，回执照例只有 `keyTail`）。视图 `C` 多带 `pool`。启用、热切、`fallbackIds` 与普通网关渠道相同；Agent 原生配置里只写回环地址与回环令牌。
 - 网关对号池路由按请求展开成每账号一个候选（最多 3 个），各带自己的 access token、`chatgpt-account-id` 与 `originator: codex_cli_rs` 请求头；冷却按账号计，首字节前 429/5xx/401 换下一个账号，首字节后不重试。号池的 `/models` 直接回渠道 `models`。没有可用账号时回 503 `pool_empty`。
+
+交给 DSH 引擎（主聊天）：手机上装不了 Codex，号池要经 DSH 引擎自己的模型供应商使用。
+
+- 网关在 `/gw/pool-<channelId>/…` 上除回环令牌外还接受该号池的池 Key（Bearer，时间恒定比较），其余路径仍只认回环令牌；该路由按号池展开成账号候选，与 Agent 路由共用选路、冷却和首字节前切换。
+- 网关优先监听按数据根哈希得到的固定端口（47100–47899），被占用时退回随机端口，使引擎保存的地址跨主机重启仍有效；主机启动时若有号池已交给 DSH（渠道带 `dsh`），立即拉起网关。
+- App 打开「交给 DSH」时自行生成新的池 Key，经 `channel-save`（带 `key`）交主机保存，再以同一 Key、`codex-pool-endpoint` 的地址和号池模型（附目录的上下文长度）在引擎里建 Responses 供应商，最后 `channel-dsh` 记下路由；关闭时删除该供应商。之后每次打开账号池页面，地址或模型与引擎不一致就更新供应商。
+- 发往号池账号的 Responses 请求按 ChatGPT Codex 后端规则补齐（实测）：`input` 须为数组、`stream:true`、`store:false`，去掉 `temperature`/`top_p`/`metadata`/`previous_response_id`/`truncation`/`user` 与 `service_tier:auto|default`；客户端要非流式时网关仍流式请求上游，取最后的 `response.completed|failed|incomplete` 合成一个 JSON 回给客户端。会话粘连除请求头 `session_id`/`conversation_id` 外也认请求体的 `prompt_cache_key`（DSH 引擎把会话 id 放在这里）。
 
 错误码：`unknown-account`、`account-reauth-required`、`account-refresh-failed`、`quota-unavailable`（写入账号的 `quotaError`，不作为 op 失败）、`pool-empty`；其余同 `channel-save`。
 

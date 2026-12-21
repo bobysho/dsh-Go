@@ -166,5 +166,15 @@
         "type": "int"
       }
     }
+  },
+  "codexPoolGiveDsh": "Usar en los chats de DSH",
+  "codexPoolGiveDshHint": "Sus modelos aparecen en el selector del chat principal; funciona en el móvil sin Codex.",
+  "codexPoolDshFailed": "No se pudo pasar a DSH: {reason}",
+  "@codexPoolDshFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

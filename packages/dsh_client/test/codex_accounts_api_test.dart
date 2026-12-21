@@ -129,6 +129,13 @@ void main() {
     expect((reserve.name, reserve.listed, reserve.contextWindow), ('gpt-reserve', false, null));
   });
 
+  test('the pool endpoint names the channel and returns only an address', () async {
+    final (socket, channel) = fixture();
+    socket.result = {'baseUrl': 'http://127.0.0.1:47321/gw/pool-chatgpt-pool/v1'};
+    expect(await channel.codexPoolEndpoint('chatgpt-pool'), 'http://127.0.0.1:47321/gw/pool-chatgpt-pool/v1');
+    expect((socket.sent.single['op'], socket.sent.single['channelId']), ('codex-pool-endpoint', 'chatgpt-pool'));
+  });
+
   test('a pool channel saves its pool and reads it back; other channels have none', () async {
     final (socket, channel) = fixture();
     socket.result = {

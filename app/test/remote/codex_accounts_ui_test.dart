@@ -6,6 +6,7 @@
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/codex_accounts_state.dart';
 import 'package:dsh_app/state/model_channels_state.dart';
+import 'package:dsh_app/state/providers_state.dart' show customProvidersProvider;
 import 'package:dsh_app/ui/remote/accounts/codex_accounts_page.dart';
 import 'package:dsh_app/ui/remote/accounts/codex_pool_form_page.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -70,6 +71,9 @@ class _Host {
 
   /// The account sets the catalog was asked for, in order.
   final catalogAsks = <List<String>>[];
+
+  /// The DSH route the saved pool has (null: not given to DSH).
+  String? dshRoute;
 }
 
 /// Two accounts asked: one model both serve, one only one serves, one hidden.
@@ -112,9 +116,28 @@ class _FakeActions extends CodexAccountActions {
     required List<String> models,
     required ModelChannelPool pool,
     String note = '',
+    String? key,
   }) async {
     host.pools.add((id, name, models, pool));
-    return _poolChannel;
+    // As the Host answers: the saved pool keeps its DSH route when it had one.
+    return ModelChannel(id: id ?? 'new-pool', name: name, models: models, pool: pool, dsh: host.dshRoute);
+  }
+
+  @override
+  Future<ModelChannel> givePoolToDsh(ModelChannel channel, {Map<String, int> contextWindows = const {}}) async {
+    host.calls.add('give ${channel.id} ${channel.models.join(',')} ${contextWindows[channel.models.first]}');
+    return channel;
+  }
+
+  @override
+  Future<ModelChannel> takePoolFromDsh(ModelChannel channel) async {
+    host.calls.add('take ${channel.id}');
+    return channel;
+  }
+
+  @override
+  Future<void> syncPoolDsh(ModelChannel channel, {Map<String, int> contextWindows = const {}}) async {
+    host.calls.add('sync ${channel.id}');
   }
 }
 
@@ -122,6 +145,7 @@ List<Override> _overrides(_Host host, {List<CodexAccount>? accounts}) => [
   codexAccountsProvider.overrideWith((ref) async => accounts ?? [_free, _plus, _spent]),
   modelChannelsProvider.overrideWith((ref) async => _channels),
   codexAccountActionsProvider.overrideWith((ref) => _FakeActions(ref, host)),
+  customProvidersProvider.overrideWith((ref) async => null),
 ];
 
 Future<void> _settle(WidgetTester tester) async {
@@ -232,6 +256,36 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('codex-pool-save')));
     await _settle(tester);
     expect(host.pools.single.$3, ['gpt-6-luna']);
+  });
+
+  testWidgets('switching 「交给 DSH」 on gives the saved pool to the engine with the catalog context windows', (tester) async {
+    final host = _Host();
+    await _pump(tester, const CodexPoolFormPage(), _overrides(host));
+    await tester.tap(find.byKey(const ValueKey('codex-pool-give-dsh')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('codex-pool-save')));
+    await _settle(tester);
+    expect(host.calls, ['give new-pool gpt-6-luna 272000']);
+  });
+
+  const given = ModelChannel(id: 'chatgpt-pool', name: 'ChatGPT 号池', models: ['gpt-6-luna'], dsh: 'route-1', pool: ModelChannelPool());
+
+  testWidgets('a pool already given to DSH is synced on save', (tester) async {
+    final host = _Host()..dshRoute = 'route-1';
+    await _pump(tester, const CodexPoolFormPage(existing: given), _overrides(host));
+    await tester.tap(find.byKey(const ValueKey('codex-pool-save')));
+    await _settle(tester);
+    expect(host.calls, ['sync chatgpt-pool']);
+  });
+
+  testWidgets('a pool given to DSH is taken back when the switch is turned off', (tester) async {
+    final off = _Host()..dshRoute = 'route-1';
+    await _pump(tester, const CodexPoolFormPage(existing: given), _overrides(off));
+    await tester.tap(find.byKey(const ValueKey('codex-pool-give-dsh')));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('codex-pool-save')));
+    await _settle(tester);
+    expect(off.calls, ['take chatgpt-pool']);
   });
 
   testWidgets('the pool form will not save without a model', (tester) async {

@@ -7893,6 +7893,17 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get codexPoolGiveDsh => 'DSH のメインチャットで使う';
+
+  @override
+  String get codexPoolGiveDshHint => 'オンにするとメインチャットのモデル選択にこのプールのモデルが並びます。スマホで Codex がなくても使えます。';
+
+  @override
+  String codexPoolDshFailed(String reason) {
+    return 'DSH に渡せませんでした：$reason';
+  }
+
+  @override
   String get commonCancel => 'キャンセル';
 
   @override

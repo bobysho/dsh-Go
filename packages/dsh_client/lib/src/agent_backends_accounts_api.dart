@@ -24,6 +24,11 @@ extension AgentChannelCodexAccountsApi on AgentChannel {
   /// Forgets the account and its tokens on the Host.
   Future<void> removeCodexAccount(String id) => request('codex-account-remove', {'accountId': id});
 
+  /// Where a local client (the DSH engine) calls pool channel [channelId], with its pool key as the
+  /// bearer token: a loopback address on the Host, which also starts the gateway when it is down.
+  Future<String> codexPoolEndpoint(String channelId) async =>
+      asString(asMapOrEmpty(await request('codex-pool-endpoint', {'channelId': channelId}))['baseUrl']) ?? '';
+
   /// The upstream model catalog of [accountIds] (empty: every enabled account), merged per model;
   /// what a pool channel can offer is read here rather than typed.
   Future<CodexModelCatalog> codexAccountModels({List<String> accountIds = const []}) async =>

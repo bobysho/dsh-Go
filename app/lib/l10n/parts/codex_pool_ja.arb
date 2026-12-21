@@ -166,5 +166,15 @@
         "type": "int"
       }
     }
+  },
+  "codexPoolGiveDsh": "DSH のメインチャットで使う",
+  "codexPoolGiveDshHint": "オンにするとメインチャットのモデル選択にこのプールのモデルが並びます。スマホで Codex がなくても使えます。",
+  "codexPoolDshFailed": "DSH に渡せませんでした：{reason}",
+  "@codexPoolDshFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

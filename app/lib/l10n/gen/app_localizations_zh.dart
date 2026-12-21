@@ -7882,6 +7882,17 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get codexPoolGiveDsh => '交给 DSH 主聊天';
+
+  @override
+  String get codexPoolGiveDshHint => '打开后主聊天的模型选择里会出现这个号池的模型；手机上不装 Codex 也能用。';
+
+  @override
+  String codexPoolDshFailed(String reason) {
+    return '没能交给 DSH：$reason';
+  }
+
+  @override
   String get commonCancel => '取消';
 
   @override

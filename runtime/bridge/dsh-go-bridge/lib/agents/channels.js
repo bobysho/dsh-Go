@@ -650,6 +650,19 @@ export class ModelChannels {
     return this.#resolvedEntry(channel, key, store.channels);
   }
 
+  /**
+   * The gateway route of a pool channel by its id, for clients that call the pool directly with its
+   * pool key (the DSH engine on /gw/pool-<id>); null when no such pool or it has no key.
+   */
+  resolvePool(id) {
+    const store = this.#readStore();
+    const channel = store.channels.find(ch => ch.id === id && ch.pool);
+    if (!channel) return null;
+    const key = this.#key(channel);
+    if (!key) return null;
+    return this.#resolvedEntry(channel, key, store.channels);
+  }
+
   /** Resolves a per-channel Pi gateway route when Pi has multiple gateway providers in models.json. */
   resolvePiBySlug(slug, slugOf) {
     const store = this.#readStore();

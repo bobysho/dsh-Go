@@ -28,6 +28,7 @@ import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart' show agentBackendsConnectionProvider;
 import '../../../state/codex_accounts_state.dart';
 import '../../../state/model_channels_state.dart';
+import '../../../state/providers_state.dart' show customProvidersProvider;
 import '../../bots/bot_sheets.dart' show confirmDelete, showTextEditSheet;
 import '../../chat/widgets/message_menu.dart' show MenuItem, MenuSheet;
 import '../../common/app_sheet.dart';
@@ -52,6 +53,30 @@ class CodexAccountsPage extends ConsumerStatefulWidget {
 class _CodexAccountsPageState extends ConsumerState<CodexAccountsPage> {
   /// A whole-list refresh is running (it asks the upstream once per account, one after another).
   bool _refreshing = false;
+
+  /// Pools given to DSH were checked against the engine once this visit.
+  bool _dshSynced = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Both lists must be in: the pools (channels) and the engine's providers they were given as.
+    ref.listenManual(modelChannelsProvider, (_, _) => _syncDsh(), fireImmediately: true);
+    ref.listenManual(customProvidersProvider, (_, _) => _syncDsh(), fireImmediately: true);
+  }
+
+  /// Once per visit: a pool given to DSH whose gateway address moved (its preferred port was taken)
+  /// or whose models changed elsewhere gets its engine provider updated. Quiet: a failure here only
+  /// means the next visit tries again.
+  void _syncDsh() {
+    final all = ref.read(modelChannelsProvider).value;
+    if (_dshSynced || all == null || ref.read(customProvidersProvider).value == null) return;
+    _dshSynced = true;
+    final actions = ref.read(codexAccountActionsProvider);
+    for (final channel in all.channels) {
+      if (channel.pool != null && channel.dsh != null) unawaited(actions.syncPoolDsh(channel).catchError((_) {}));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -289,6 +314,7 @@ class _PoolChannels extends StatelessWidget {
     final users = [
       for (final target in all.targets)
         if (channel.uses.contains(target.backend)) target.label,
+      if (channel.dsh != null) 'DSH',
     ];
     return [
       codexPoolStrategyLabel(l10n, pool.strategy),

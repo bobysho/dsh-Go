@@ -106,10 +106,12 @@ export class CodexPoolRouter {
    * pass through unchanged. Accounts whose token cannot be refreshed are skipped (and marked
    * for re-auth by the registry). Throws `pool-empty` when no account can serve.
    */
-  async expand(route, { headers } = {}) {
+  async expand(route, { headers, promptCacheKey } = {}) {
     if (!route?.channel?.pool) return route;
     const channel = route.channel;
-    const conversation = AFFINITY_HEADERS.map(name => headers?.[name]).find(value => typeof value === 'string' && value) ?? null;
+    // Codex names the conversation in a header; the DSH engine only in the body's prompt_cache_key.
+    const conversation = AFFINITY_HEADERS.map(name => headers?.[name]).find(value => typeof value === 'string' && value)
+      ?? (typeof promptCacheKey === 'string' && promptCacheKey ? promptCacheKey : null);
     const candidates = [];
     for (const row of this.#ordered(channel, conversation)) {
       if (candidates.length >= MAX_POOL_CANDIDATES) break;

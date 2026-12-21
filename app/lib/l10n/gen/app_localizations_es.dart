@@ -8368,6 +8368,18 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get codexPoolGiveDsh => 'Usar en los chats de DSH';
+
+  @override
+  String get codexPoolGiveDshHint =>
+      'Sus modelos aparecen en el selector del chat principal; funciona en el móvil sin Codex.';
+
+  @override
+  String codexPoolDshFailed(String reason) {
+    return 'No se pudo pasar a DSH: $reason';
+  }
+
+  @override
   String get commonCancel => 'Cancelar';
 
   @override

@@ -7911,6 +7911,17 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get codexPoolGiveDsh => 'DSH 메인 채팅에서 사용';
+
+  @override
+  String get codexPoolGiveDshHint => '켜면 메인 채팅의 모델 선택에 이 풀의 모델이 나옵니다. 휴대폰에서 Codex 없이도 쓸 수 있습니다.';
+
+  @override
+  String codexPoolDshFailed(String reason) {
+    return 'DSH에 넘기지 못했습니다: $reason';
+  }
+
+  @override
   String get commonCancel => '취소';
 
   @override
