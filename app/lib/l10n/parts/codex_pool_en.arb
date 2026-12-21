@@ -1,0 +1,121 @@
+{
+  "codexPoolTitle": "ChatGPT account pool",
+  "codexPoolSubtitle": "Use ChatGPT accounts instead of an API key, and let Codex spread usage across them",
+  "codexPoolEntryHint": "Manage accounts and pool them for Codex",
+  "codexPoolCount": "Accounts: {count}",
+  "@codexPoolCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolAccounts": "Accounts",
+  "codexPoolEmpty": "No accounts yet. Import a cockpit / CLIProxyAPI JSON export or a Codex auth.json.",
+  "codexPoolImportFile": "Import from file",
+  "codexPoolImportPaste": "Paste JSON to import",
+  "codexPoolImportHint": "Paste account JSON",
+  "codexPoolImported": "{added} added, {updated} updated",
+  "@codexPoolImported": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolImportFailed": "Import failed: {reason}",
+  "@codexPoolImportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolActionFailed": "That did not work: {reason}",
+  "@codexPoolActionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolRefreshAll": "Refresh all quotas",
+  "codexPoolRefresh": "Refresh quota",
+  "codexPoolDisable": "Disable",
+  "codexPoolEnable": "Enable",
+  "codexPoolNote": "Note",
+  "codexPoolRemove": "Remove account",
+  "codexPoolRemoveTitle": "Remove {email}?",
+  "@codexPoolRemoveTitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolRemoveBody": "The account and its sign-in are deleted from the host, and no pool uses it again.",
+  "codexPoolStateOk": "Ready",
+  "codexPoolStateDisabled": "Disabled",
+  "codexPoolStateReauth": "Sign in again",
+  "codexPoolReauthReason": "Sign in again ({reason})",
+  "@codexPoolReauthReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolUsed": "{percent}% used",
+  "@codexPoolUsed": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolResetAt": "Resets {when}",
+  "@codexPoolResetAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolQuotaUnknown": "Quota not read yet",
+  "codexPoolWindowHours": "{hours} h",
+  "@codexPoolWindowHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolWindowDays": "{days} days",
+  "@codexPoolWindowDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolWindowWeek": "Weekly",
+  "codexPoolChannels": "Pool channels",
+  "codexPoolChannelsHint": "Give one to Codex under Model channels; new chats are spread across the accounts.",
+  "codexPoolCreate": "New pool channel",
+  "codexPoolEdit": "Pool channel",
+  "codexPoolTag": "Pool",
+  "codexPoolName": "Name",
+  "codexPoolDefaultName": "ChatGPT pool",
+  "codexPoolModels": "Models",
+  "codexPoolModelsHint": "Comma-separated, e.g. gpt-5.6-luna. Free accounts can use only some models.",
+  "codexPoolStrategy": "How requests are spread",
+  "codexPoolStrategyAuto": "Most quota left first",
+  "codexPoolStrategyRoundRobin": "Take turns",
+  "codexPoolStrategyOrdered": "In order; the next one when the first cannot serve",
+  "codexPoolUseAll": "Every enabled account",
+  "codexPoolMembers": "Accounts in the pool",
+  "codexPoolNeedModel": "Add at least one model"
+}

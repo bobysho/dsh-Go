@@ -14047,6 +14047,282 @@ abstract class L10n {
   /// **'网页「{title}」运行出错：\n{errors}\n请修复后重新给出完整的 HTML。'**
   String chatHtmlFixMessage(String title, String errors);
 
+  /// No description provided for @codexPoolTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'ChatGPT 账号池'**
+  String get codexPoolTitle;
+
+  /// No description provided for @codexPoolSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'用 ChatGPT 账号代替 API Key，让 Codex 在多个账号之间分摊用量'**
+  String get codexPoolSubtitle;
+
+  /// No description provided for @codexPoolEntryHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理账号，组成号池交给 Codex'**
+  String get codexPoolEntryHint;
+
+  /// No description provided for @codexPoolCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个账号'**
+  String codexPoolCount(int count);
+
+  /// No description provided for @codexPoolAccounts.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号'**
+  String get codexPoolAccounts;
+
+  /// No description provided for @codexPoolEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有账号。导入 cockpit / CLIProxyAPI 导出的 JSON，或 Codex 的 auth.json。'**
+  String get codexPoolEmpty;
+
+  /// No description provided for @codexPoolImportFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'从文件导入'**
+  String get codexPoolImportFile;
+
+  /// No description provided for @codexPoolImportPaste.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴 JSON 导入'**
+  String get codexPoolImportPaste;
+
+  /// No description provided for @codexPoolImportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴账号 JSON'**
+  String get codexPoolImportHint;
+
+  /// No description provided for @codexPoolImported.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增 {added} 个账号，更新 {updated} 个'**
+  String codexPoolImported(int added, int updated);
+
+  /// No description provided for @codexPoolImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入失败：{reason}'**
+  String codexPoolImportFailed(String reason);
+
+  /// No description provided for @codexPoolActionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败：{reason}'**
+  String codexPoolActionFailed(String reason);
+
+  /// No description provided for @codexPoolRefreshAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新全部配额'**
+  String get codexPoolRefreshAll;
+
+  /// No description provided for @codexPoolRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新配额'**
+  String get codexPoolRefresh;
+
+  /// No description provided for @codexPoolDisable.
+  ///
+  /// In zh, this message translates to:
+  /// **'停用'**
+  String get codexPoolDisable;
+
+  /// No description provided for @codexPoolEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用'**
+  String get codexPoolEnable;
+
+  /// No description provided for @codexPoolNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'备注'**
+  String get codexPoolNote;
+
+  /// No description provided for @codexPoolRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除账号'**
+  String get codexPoolRemove;
+
+  /// No description provided for @codexPoolRemoveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除 {email}？'**
+  String codexPoolRemoveTitle(String email);
+
+  /// No description provided for @codexPoolRemoveBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号和它的登录凭据会从主机上删除，号池不再使用它。'**
+  String get codexPoolRemoveBody;
+
+  /// No description provided for @codexPoolStateOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'可用'**
+  String get codexPoolStateOk;
+
+  /// No description provided for @codexPoolStateDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停用'**
+  String get codexPoolStateDisabled;
+
+  /// No description provided for @codexPoolStateReauth.
+  ///
+  /// In zh, this message translates to:
+  /// **'需重新登录'**
+  String get codexPoolStateReauth;
+
+  /// No description provided for @codexPoolReauthReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'需重新登录（{reason}）'**
+  String codexPoolReauthReason(String reason);
+
+  /// No description provided for @codexPoolUsed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已用 {percent}%'**
+  String codexPoolUsed(int percent);
+
+  /// No description provided for @codexPoolResetAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'{when} 重置'**
+  String codexPoolResetAt(String when);
+
+  /// No description provided for @codexPoolQuotaUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没读到配额'**
+  String get codexPoolQuotaUnknown;
+
+  /// No description provided for @codexPoolWindowHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小时'**
+  String codexPoolWindowHours(int hours);
+
+  /// No description provided for @codexPoolWindowDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天'**
+  String codexPoolWindowDays(int days);
+
+  /// No description provided for @codexPoolWindowWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'每周'**
+  String get codexPoolWindowWeek;
+
+  /// No description provided for @codexPoolChannels.
+  ///
+  /// In zh, this message translates to:
+  /// **'号池渠道'**
+  String get codexPoolChannels;
+
+  /// No description provided for @codexPoolChannelsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'建好后在「模型渠道」里交给 Codex；新开的对话会在账号之间分配。'**
+  String get codexPoolChannelsHint;
+
+  /// No description provided for @codexPoolCreate.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建号池渠道'**
+  String get codexPoolCreate;
+
+  /// No description provided for @codexPoolEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'号池渠道'**
+  String get codexPoolEdit;
+
+  /// No description provided for @codexPoolTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'号池'**
+  String get codexPoolTag;
+
+  /// No description provided for @codexPoolName.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称'**
+  String get codexPoolName;
+
+  /// No description provided for @codexPoolDefaultName.
+  ///
+  /// In zh, this message translates to:
+  /// **'ChatGPT 号池'**
+  String get codexPoolDefaultName;
+
+  /// No description provided for @codexPoolModels.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型'**
+  String get codexPoolModels;
+
+  /// No description provided for @codexPoolModelsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'多个用逗号分隔，例如 gpt-5.6-luna。Free 账号只能用部分模型。'**
+  String get codexPoolModelsHint;
+
+  /// No description provided for @codexPoolStrategy.
+  ///
+  /// In zh, this message translates to:
+  /// **'分配方式'**
+  String get codexPoolStrategy;
+
+  /// No description provided for @codexPoolStrategyAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'剩余配额多的优先'**
+  String get codexPoolStrategyAuto;
+
+  /// No description provided for @codexPoolStrategyRoundRobin.
+  ///
+  /// In zh, this message translates to:
+  /// **'轮流使用'**
+  String get codexPoolStrategyRoundRobin;
+
+  /// No description provided for @codexPoolStrategyOrdered.
+  ///
+  /// In zh, this message translates to:
+  /// **'按顺序，前面的用不了再用后面的'**
+  String get codexPoolStrategyOrdered;
+
+  /// No description provided for @codexPoolUseAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部启用的账号'**
+  String get codexPoolUseAll;
+
+  /// No description provided for @codexPoolMembers.
+  ///
+  /// In zh, this message translates to:
+  /// **'参与的账号'**
+  String get codexPoolMembers;
+
+  /// No description provided for @codexPoolNeedModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'至少填一个模型'**
+  String get codexPoolNeedModel;
+
   /// No description provided for @commonCancel.
   ///
   /// In zh, this message translates to:

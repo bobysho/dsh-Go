@@ -10,6 +10,7 @@ import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart';
 import '../../../state/model_channels_state.dart';
 import '../../bots/bot_sheets.dart' show confirmDelete;
+import '../accounts/codex_pool_form_page.dart';
 import '../model_channel_page.dart';
 import 'channel_bits.dart';
 
@@ -21,10 +22,13 @@ Future<void> openChannelForm(
   ModelChannel? channel,
   String? forBackend,
 }) async {
+  // A ChatGPT account pool has its own form: the API-key form would save it without its pool.
   await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ModelChannelPage(existing: channel, all: all, forBackend: forBackend),
-    ),
+    channel?.pool != null
+        ? CodexPoolFormPage.route(existing: channel)
+        : MaterialPageRoute<void>(
+            builder: (_) => ModelChannelPage(existing: channel, all: all, forBackend: forBackend),
+          ),
   );
   if (context.mounted) ref.read(agentBackendsRefreshProvider.notifier).refresh();
 }

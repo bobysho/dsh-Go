@@ -7681,6 +7681,164 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get codexPoolTitle => 'ChatGPT 账号池';
+
+  @override
+  String get codexPoolSubtitle => '用 ChatGPT 账号代替 API Key，让 Codex 在多个账号之间分摊用量';
+
+  @override
+  String get codexPoolEntryHint => '管理账号，组成号池交给 Codex';
+
+  @override
+  String codexPoolCount(int count) {
+    return '$count 个账号';
+  }
+
+  @override
+  String get codexPoolAccounts => '账号';
+
+  @override
+  String get codexPoolEmpty => '还没有账号。导入 cockpit / CLIProxyAPI 导出的 JSON，或 Codex 的 auth.json。';
+
+  @override
+  String get codexPoolImportFile => '从文件导入';
+
+  @override
+  String get codexPoolImportPaste => '粘贴 JSON 导入';
+
+  @override
+  String get codexPoolImportHint => '粘贴账号 JSON';
+
+  @override
+  String codexPoolImported(int added, int updated) {
+    return '新增 $added 个账号，更新 $updated 个';
+  }
+
+  @override
+  String codexPoolImportFailed(String reason) {
+    return '导入失败：$reason';
+  }
+
+  @override
+  String codexPoolActionFailed(String reason) {
+    return '操作失败：$reason';
+  }
+
+  @override
+  String get codexPoolRefreshAll => '刷新全部配额';
+
+  @override
+  String get codexPoolRefresh => '刷新配额';
+
+  @override
+  String get codexPoolDisable => '停用';
+
+  @override
+  String get codexPoolEnable => '启用';
+
+  @override
+  String get codexPoolNote => '备注';
+
+  @override
+  String get codexPoolRemove => '删除账号';
+
+  @override
+  String codexPoolRemoveTitle(String email) {
+    return '删除 $email？';
+  }
+
+  @override
+  String get codexPoolRemoveBody => '账号和它的登录凭据会从主机上删除，号池不再使用它。';
+
+  @override
+  String get codexPoolStateOk => '可用';
+
+  @override
+  String get codexPoolStateDisabled => '已停用';
+
+  @override
+  String get codexPoolStateReauth => '需重新登录';
+
+  @override
+  String codexPoolReauthReason(String reason) {
+    return '需重新登录（$reason）';
+  }
+
+  @override
+  String codexPoolUsed(int percent) {
+    return '已用 $percent%';
+  }
+
+  @override
+  String codexPoolResetAt(String when) {
+    return '$when 重置';
+  }
+
+  @override
+  String get codexPoolQuotaUnknown => '还没读到配额';
+
+  @override
+  String codexPoolWindowHours(int hours) {
+    return '$hours 小时';
+  }
+
+  @override
+  String codexPoolWindowDays(int days) {
+    return '$days 天';
+  }
+
+  @override
+  String get codexPoolWindowWeek => '每周';
+
+  @override
+  String get codexPoolChannels => '号池渠道';
+
+  @override
+  String get codexPoolChannelsHint => '建好后在「模型渠道」里交给 Codex；新开的对话会在账号之间分配。';
+
+  @override
+  String get codexPoolCreate => '新建号池渠道';
+
+  @override
+  String get codexPoolEdit => '号池渠道';
+
+  @override
+  String get codexPoolTag => '号池';
+
+  @override
+  String get codexPoolName => '名称';
+
+  @override
+  String get codexPoolDefaultName => 'ChatGPT 号池';
+
+  @override
+  String get codexPoolModels => '模型';
+
+  @override
+  String get codexPoolModelsHint => '多个用逗号分隔，例如 gpt-5.6-luna。Free 账号只能用部分模型。';
+
+  @override
+  String get codexPoolStrategy => '分配方式';
+
+  @override
+  String get codexPoolStrategyAuto => '剩余配额多的优先';
+
+  @override
+  String get codexPoolStrategyRoundRobin => '轮流使用';
+
+  @override
+  String get codexPoolStrategyOrdered => '按顺序，前面的用不了再用后面的';
+
+  @override
+  String get codexPoolUseAll => '全部启用的账号';
+
+  @override
+  String get codexPoolMembers => '参与的账号';
+
+  @override
+  String get codexPoolNeedModel => '至少填一个模型';
+
+  @override
   String get commonCancel => '取消';
 
   @override

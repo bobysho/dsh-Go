@@ -427,6 +427,31 @@ models.json 里写成：
 → {"channels":[…],"targets":[…],"gateway":{…},"hotSwitched":false,"restartRequired":false,"closedLive":1}
 ```
 
+## 外部 Agent ChatGPT 账号池
+
+用 ChatGPT 套餐（Free/Plus/Pro/Team）登录过的账号代替 API Key，组成一个号池渠道，由本机网关把 Codex 请求分到这些账号上。账号登记 `<数据根>/codex-accounts.json`（0600，临时文件改名写入）只存元数据：邮箱、套餐、ChatGPT 账号 id、备注、停用、需重新登录、token 到期时间与最近配额快照；三枚 token（access/refresh/id）合成一条存进 DSH 凭据库（`CHANNEL_DSH_GO_ACCT_<HASH8>_<ID>_TOKEN`），刷新时一次写入，任何回执都不含 token。实现：`codex-accounts.js`（登记、导入、刷新、配额）与 `codex-pool.js`（选路），均与 `runtime/agent-host/lib/agents/` 逐字节同份。
+
+| op | 输入 | result |
+|---|---|---|
+| `codex-accounts` | | `{accounts:[A]}` |
+| `codex-account-import` | `data`（JSON 文本或值：一个账号、数组或 `{accounts:[...]}`） | `{added,updated,accounts:[A]}` |
+| `codex-account-update` | `accountId,note?,disabled?` | `{account:A}`；`note` 为空串或 null 清除 |
+| `codex-account-remove` | `accountId` | `{}`；同时删凭据库条目，号池里留下的 id 选路时忽略 |
+| `codex-account-refresh` | `accountId?` | 有 id 回 `{account:A}`；省略时逐个刷新全部启用账号并回 `{accounts:[A]}` |
+
+- `A = {id,email,planType?,chatgptAccountId,note?,disabled?,requiresReauth?,reauthReason?,tokenExpiresAt?,quota?,usedPercent?,quotaError?,lastUsedAt?,createdAt}`；`id` 为 `acct-` + 10 位十六进制（ChatGPT 账号 id + 用户 id 的哈希，Team 同空间多成员互不冲突）。`quota = {planType?,limitReached,windows:[{kind:'primary'|'secondary',usedPercent,windowMinutes?,resetAt?}],fetchedAt}`（毫秒时间戳；Free 只有一个 30 天 primary 窗口）；`usedPercent` 为未到重置时间的窗口里的最大已用百分比。
+- 导入格式：CLIProxyAPI / cockpit 导出（顶层 `access_token`/`refresh_token`/`id_token`/`account_id`/`email`）、Codex `auth.json`（`tokens` 下同名字段）。已有账号只在导入的 access token 到期更晚时才替换 token，旧导出不会回滚已轮换的 token。
+- token 刷新：access token 距到期不足 5 分钟、或上游刚回 401 时，先用 refresh_token 换新（Codex CLI 的 OAuth client）；同一账号并发请求共用一次刷新，因为 refresh_token 一次性轮换，重复使用会让账号作废。刷新回 400/401 时标 `requiresReauth`（`reauthReason`：`refresh-token-reused`/`refresh-token-expired`/`refresh-token-invalid`/`no-refresh-token`/`tokens-missing`），该账号退出选路；网络错误不标记。
+- 配额：`codex-account-refresh` 读 `chatgpt.com/backend-api/wham/usage`；网关每次收到上游响应还会读 `x-codex-*` 响应头就地更新，合并为每 5 秒最多一次写盘。
+
+号池渠道：`channel-save` 带 `pool = {accountIds?,strategy?,floorPercent?,affinity?}`。
+
+- `accountIds` 为空表示全部启用账号；`strategy`：`auto`（剩余配额多的优先，持平时最久未用优先，缺省）、`round-robin`（逐请求轮换）、`ordered`（按 `accountIds` 顺序，后面的作备用）；`floorPercent` 0–50，剩余配额低于它的账号跳过（全部低于时仍按最早重置顺序尝试，让客户端看到上游自己的限额错误）；`affinity` 缺省开，同一会话（请求头 `session_id`/`conversation_id`）留在上次成功的账号上。
+- 号池渠道固定 `transport:'gateway'`、`endpoints:{responses:'https://chatgpt.com/backend-api/codex'}`，忽略请求里的地址、`authHeader`、`extraEnv` 与 `piProvider`；新建不需要 `key`，主机生成随机池 Key（`dsh-pool-…`，回执照例只有 `keyTail`）。视图 `C` 多带 `pool`。启用、热切、`fallbackIds` 与普通网关渠道相同；Agent 原生配置里只写回环地址与回环令牌。
+- 网关对号池路由按请求展开成每账号一个候选（最多 3 个），各带自己的 access token、`chatgpt-account-id` 与 `originator: codex_cli_rs` 请求头；冷却按账号计，首字节前 429/5xx/401 换下一个账号，首字节后不重试。号池的 `/models` 直接回渠道 `models`。没有可用账号时回 503 `pool_empty`。
+
+错误码：`unknown-account`、`account-reauth-required`、`account-refresh-failed`、`quota-unavailable`（写入账号的 `quotaError`，不作为 op 失败）、`pool-empty`；其余同 `channel-save`。
+
 ## 外部 Agent 文件附件
 
 App 给一个 live 会话发文件：`{op:'put-file', key, name, data}`，`data` 是 base64。文件写进该会话 cwd 下的 `.dsh-go/uploads/`（首次会在 `.dsh-go/` 放一个内容为 `*` 的 `.gitignore`），回 `{path}`；App 在消息末尾按行附上 `Attached file: <path>`，agent 按路径读。

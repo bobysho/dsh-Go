@@ -7710,6 +7710,164 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get codexPoolTitle => 'ChatGPT 계정 풀';
+
+  @override
+  String get codexPoolSubtitle => 'API 키 대신 ChatGPT 계정을 사용하고, Codex 사용량을 여러 계정에 나눕니다';
+
+  @override
+  String get codexPoolEntryHint => '계정을 관리하고 풀로 묶어 Codex에 넘기기';
+
+  @override
+  String codexPoolCount(int count) {
+    return '계정 $count개';
+  }
+
+  @override
+  String get codexPoolAccounts => '계정';
+
+  @override
+  String get codexPoolEmpty => '아직 계정이 없습니다. cockpit / CLIProxyAPI에서 내보낸 JSON이나 Codex auth.json을 가져오세요.';
+
+  @override
+  String get codexPoolImportFile => '파일에서 가져오기';
+
+  @override
+  String get codexPoolImportPaste => 'JSON 붙여넣어 가져오기';
+
+  @override
+  String get codexPoolImportHint => '계정 JSON 붙여넣기';
+
+  @override
+  String codexPoolImported(int added, int updated) {
+    return '$added개 추가, $updated개 업데이트';
+  }
+
+  @override
+  String codexPoolImportFailed(String reason) {
+    return '가져오지 못했습니다: $reason';
+  }
+
+  @override
+  String codexPoolActionFailed(String reason) {
+    return '실패했습니다: $reason';
+  }
+
+  @override
+  String get codexPoolRefreshAll => '모든 할당량 새로고침';
+
+  @override
+  String get codexPoolRefresh => '할당량 새로고침';
+
+  @override
+  String get codexPoolDisable => '사용 중지';
+
+  @override
+  String get codexPoolEnable => '사용';
+
+  @override
+  String get codexPoolNote => '메모';
+
+  @override
+  String get codexPoolRemove => '계정 삭제';
+
+  @override
+  String codexPoolRemoveTitle(String email) {
+    return '$email을(를) 삭제할까요?';
+  }
+
+  @override
+  String get codexPoolRemoveBody => '계정과 로그인 정보가 호스트에서 삭제되고, 어떤 풀에서도 쓰이지 않습니다.';
+
+  @override
+  String get codexPoolStateOk => '사용 가능';
+
+  @override
+  String get codexPoolStateDisabled => '사용 중지됨';
+
+  @override
+  String get codexPoolStateReauth => '다시 로그인 필요';
+
+  @override
+  String codexPoolReauthReason(String reason) {
+    return '다시 로그인 필요 ($reason)';
+  }
+
+  @override
+  String codexPoolUsed(int percent) {
+    return '$percent% 사용';
+  }
+
+  @override
+  String codexPoolResetAt(String when) {
+    return '$when 초기화';
+  }
+
+  @override
+  String get codexPoolQuotaUnknown => '아직 할당량을 읽지 않음';
+
+  @override
+  String codexPoolWindowHours(int hours) {
+    return '$hours시간';
+  }
+
+  @override
+  String codexPoolWindowDays(int days) {
+    return '$days일';
+  }
+
+  @override
+  String get codexPoolWindowWeek => '주간';
+
+  @override
+  String get codexPoolChannels => '풀 채널';
+
+  @override
+  String get codexPoolChannelsHint => '「모델 채널」에서 Codex에 넘기면 새 대화가 계정 사이에 나뉩니다.';
+
+  @override
+  String get codexPoolCreate => '새 풀 채널';
+
+  @override
+  String get codexPoolEdit => '풀 채널';
+
+  @override
+  String get codexPoolTag => '풀';
+
+  @override
+  String get codexPoolName => '이름';
+
+  @override
+  String get codexPoolDefaultName => 'ChatGPT 풀';
+
+  @override
+  String get codexPoolModels => '모델';
+
+  @override
+  String get codexPoolModelsHint => '쉼표로 구분, 예: gpt-5.6-luna. Free 계정은 일부 모델만 쓸 수 있습니다.';
+
+  @override
+  String get codexPoolStrategy => '분배 방식';
+
+  @override
+  String get codexPoolStrategyAuto => '남은 할당량이 많은 순';
+
+  @override
+  String get codexPoolStrategyRoundRobin => '번갈아 사용';
+
+  @override
+  String get codexPoolStrategyOrdered => '순서대로, 앞 계정을 못 쓰면 다음 계정';
+
+  @override
+  String get codexPoolUseAll => '사용 중인 모든 계정';
+
+  @override
+  String get codexPoolMembers => '풀에 넣을 계정';
+
+  @override
+  String get codexPoolNeedModel => '모델을 하나 이상 입력하세요';
+
+  @override
   String get commonCancel => '취소';
 
   @override

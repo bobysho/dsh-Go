@@ -4891,6 +4891,125 @@
       }
     }
   },
+  "codexPoolTitle": "ChatGPT 账号池",
+  "codexPoolSubtitle": "用 ChatGPT 账号代替 API Key，让 Codex 在多个账号之间分摊用量",
+  "codexPoolEntryHint": "管理账号，组成号池交给 Codex",
+  "codexPoolCount": "{count} 个账号",
+  "@codexPoolCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolAccounts": "账号",
+  "codexPoolEmpty": "还没有账号。导入 cockpit / CLIProxyAPI 导出的 JSON，或 Codex 的 auth.json。",
+  "codexPoolImportFile": "从文件导入",
+  "codexPoolImportPaste": "粘贴 JSON 导入",
+  "codexPoolImportHint": "粘贴账号 JSON",
+  "codexPoolImported": "新增 {added} 个账号，更新 {updated} 个",
+  "@codexPoolImported": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolImportFailed": "导入失败：{reason}",
+  "@codexPoolImportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolActionFailed": "操作失败：{reason}",
+  "@codexPoolActionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolRefreshAll": "刷新全部配额",
+  "codexPoolRefresh": "刷新配额",
+  "codexPoolDisable": "停用",
+  "codexPoolEnable": "启用",
+  "codexPoolNote": "备注",
+  "codexPoolRemove": "删除账号",
+  "codexPoolRemoveTitle": "删除 {email}？",
+  "@codexPoolRemoveTitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolRemoveBody": "账号和它的登录凭据会从主机上删除，号池不再使用它。",
+  "codexPoolStateOk": "可用",
+  "codexPoolStateDisabled": "已停用",
+  "codexPoolStateReauth": "需重新登录",
+  "codexPoolReauthReason": "需重新登录（{reason}）",
+  "@codexPoolReauthReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolUsed": "已用 {percent}%",
+  "@codexPoolUsed": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolResetAt": "{when} 重置",
+  "@codexPoolResetAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolQuotaUnknown": "还没读到配额",
+  "codexPoolWindowHours": "{hours} 小时",
+  "@codexPoolWindowHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolWindowDays": "{days} 天",
+  "@codexPoolWindowDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolWindowWeek": "每周",
+  "codexPoolChannels": "号池渠道",
+  "codexPoolChannelsHint": "建好后在「模型渠道」里交给 Codex；新开的对话会在账号之间分配。",
+  "codexPoolCreate": "新建号池渠道",
+  "codexPoolEdit": "号池渠道",
+  "codexPoolTag": "号池",
+  "codexPoolName": "名称",
+  "codexPoolDefaultName": "ChatGPT 号池",
+  "codexPoolModels": "模型",
+  "codexPoolModelsHint": "多个用逗号分隔，例如 gpt-5.6-luna。Free 账号只能用部分模型。",
+  "codexPoolStrategy": "分配方式",
+  "codexPoolStrategyAuto": "剩余配额多的优先",
+  "codexPoolStrategyRoundRobin": "轮流使用",
+  "codexPoolStrategyOrdered": "按顺序，前面的用不了再用后面的",
+  "codexPoolUseAll": "全部启用的账号",
+  "codexPoolMembers": "参与的账号",
+  "codexPoolNeedModel": "至少填一个模型",
   "commonCancel": "取消",
   "commonRetry": "重试",
   "commonClose": "关闭",

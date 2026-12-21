@@ -5,13 +5,15 @@
 // The registry, model-channels.json in the hub's data root, keeps each
 // channel's name, addresses per protocol, models, optional modelSlots,
 // authHeader, headers, extraEnv, transport ('direct' | 'gateway'), fallbackIds,
-// note, piProvider, dsh route tag, and ACP backend bindings. Keys live in the
+// note, piProvider, dsh route tag, pool (ChatGPT account pool, see codex-pool.js),
+// and ACP backend bindings. Keys live in the
 // DSH credential store under dataRoot-scoped refs (reading legacy refs for
 // backward compatibility).
 //
 // A native row the registry does not know (a key saved by an older App, or by
 // hand) becomes a channel when channels are listed; rows of the same service
 // and key under several agents become one.
+import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { AgentError } from './errors.js';
@@ -21,6 +23,8 @@ import {
   removeApiKey, restorePiOAuth, storeFailed, writeJson,
 } from './api-keys.js';
 import { syncAcpChannelFiles } from './acp-env.js';
+import { CODEX_CHATGPT_BASE } from './codex-accounts.js';
+import { poolOf } from './codex-pool.js';
 
 const ONE_ROUTE_NATIVE = ['claude', 'codex', 'acp:agy'];
 const ACP_BOUND_BUILTIN = ['acp:gemini', 'acp:opencode', 'acp:qwen'];
@@ -309,6 +313,24 @@ function fieldsOf(module, raw) {
   const headers = headersOf(raw.headers);
   const extraEnv = extraEnvOf(raw.extraEnv);
   const fallbackIds = fallbackIdsOf(raw.fallbackIds, raw.channelId);
+  const pool = poolOf(raw.pool);
+  if (pool) {
+    // A pool reaches the ChatGPT Codex backend through the gateway only: per-account tokens never leave the host.
+    return {
+      key: keyOf(raw),
+      fields: {
+        name,
+        endpoints: { responses: CODEX_CHATGPT_BASE },
+        models: [...new Set(models.map(model => model.trim()))],
+        ...(note === undefined ? {} : { note }),
+        ...(modelSlots === undefined ? {} : { modelSlots }),
+        ...(headers === undefined ? {} : { headers }),
+        transport: 'gateway',
+        ...(fallbackIds === undefined ? {} : { fallbackIds }),
+        pool,
+      },
+    };
+  }
   return {
     key: keyOf(raw),
     fields: {
@@ -485,6 +507,7 @@ export class ModelChannels {
       ...(channel.extraEnv === undefined ? {} : { extraEnv: channel.extraEnv }),
       ...(transport === 'direct' ? {} : { transport }),
       ...(channel.fallbackIds === undefined ? {} : { fallbackIds: channel.fallbackIds }),
+      ...(channel.pool === undefined ? {} : { pool: channel.pool }),
       ...(key ? {} : { hasKey: false }),
       fits: fitsOf(channel, offers, targetIds, natives.auth),
       uses: usesOf(channel, key, natives, targetIds),
@@ -805,13 +828,17 @@ export class ModelChannels {
 
   /** Creates a channel, or edits one and applies it again wherever it is used. */
   async save(raw, { targetIds = CHANNEL_TARGETS, ensureGateway } = {}) {
-    const { key, fields } = fieldsOf(this.#module, raw);
+    const parsed = fieldsOf(this.#module, raw);
+    const { fields } = parsed;
+    let { key } = parsed;
     const store = this.#readStore();
     const { channels } = store;
     if (channels.some(channel => channel.id !== raw.channelId && channel.name.toLowerCase() === fields.name.toLowerCase())) {
       throw bad('another channel has this name');
     }
     if (raw.channelId === undefined) {
+      // A pool has no upstream key of its own; it gets a random pool key (what local clients present to the pool).
+      if (key === undefined && fields.pool) key = `dsh-pool-${randomBytes(24).toString('hex')}`;
       if (key === undefined) throw bad('a new channel needs its key');
       const channel = { id: unique(this.#module.channelProfileSlug(fields.name), channels.map(each => each.id), '-'), ...fields };
       this.#storeKey(channel.id, key);

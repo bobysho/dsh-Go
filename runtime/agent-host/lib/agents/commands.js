@@ -83,6 +83,14 @@ function channelIdOf(message, optional = false) {
   return id;
 }
 
+/** Local id of a ChatGPT pool account (acct- + 10 hex, see codex-accounts.js); optional when absent is allowed. */
+function accountIdOf(message, optional = false) {
+  if (optional && message.accountId === undefined) return undefined;
+  const id = str(message.accountId, 64);
+  if (!id || !/^acct-[a-f0-9]{10}$/.test(id)) throw bad('accountId is required');
+  return id;
+}
+
 function parseMemberSpec(raw, { allowFirst = false } = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw bad('each member must be an object');
   const agent = str(raw.agent, 128)?.trim();
@@ -347,12 +355,12 @@ export function createAgentCommands(hub, {
     async 'channel-save'(message) {
       const {
         name, endpoints, models, key, piProvider,
-        note, modelSlots, authHeader, headers, extraEnv, transport, fallbackIds,
+        note, modelSlots, authHeader, headers, extraEnv, transport, fallbackIds, pool,
       } = message;
       return hub.saveChannel({
         channelId: channelIdOf(message, true),
         name, endpoints, models, key, piProvider,
-        note, modelSlots, authHeader, headers, extraEnv, transport, fallbackIds,
+        note, modelSlots, authHeader, headers, extraEnv, transport, fallbackIds, pool,
       });
     },
     async 'channel-use'(message) {
@@ -390,6 +398,24 @@ export function createAgentCommands(hub, {
     },
     'gateway-status'() {
       return hub.gatewayStatus();
+    },
+    // ChatGPT account pool. Accounts go into a channel's `pool` (channel-save); tokens never come back.
+    async 'codex-accounts'() {
+      return hub.codexAccounts();
+    },
+    async 'codex-account-import'(message) {
+      // `data`: JSON text or value of one account, a list, or { accounts: [...] }.
+      if (message.data === undefined || message.data === null) throw bad('data is required');
+      return hub.codexAccountImport(message.data);
+    },
+    async 'codex-account-update'(message) {
+      return hub.codexAccountUpdate(accountIdOf(message), { note: message.note, disabled: message.disabled });
+    },
+    async 'codex-account-remove'(message) {
+      return hub.codexAccountRemove(accountIdOf(message));
+    },
+    async 'codex-account-refresh'(message) {
+      return hub.codexAccountRefresh(accountIdOf(message, true));
     },
     async 'channel-dsh'(message) {
       const route = message.route === null ? null : str(message.route, 256);

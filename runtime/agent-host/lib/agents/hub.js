@@ -52,6 +52,8 @@ import { PeerDefaults } from './peer-defaults.js';
 import { Peers } from './peers.js';
 import { Rooms } from './rooms.js';
 import { activeChannelSummary, listChannelModels, ModelChannels, targetIdsOf } from './channels.js';
+import { CodexAccounts } from './codex-accounts.js';
+import { CodexPoolRouter } from './codex-pool.js';
 import { SessionCost } from './session-cost.js';
 import { DEFAULT_MODE_OPTION, isAutoApprovablePermission, isBypassMode, SessionModes, SYNTHETIC_BYPASS_OPTION } from './session-modes.js';
 import { SessionSettings } from './session-settings.js';
@@ -216,6 +218,10 @@ export class AgentHub {
   #onSessionEvent;
   #mcpKeys = new Map(); // hub key -> the MCP key its reopened sessions keep
   #channels;
+  /** ChatGPT-plan Codex accounts (codex-accounts.js), created on first use. */
+  #codexAccounts;
+  /** Spreads pool channels' gateway traffic over those accounts (codex-pool.js). */
+  #poolRouter;
   #channelOps = Promise.resolve(); // one channel change at a time: each reads, then writes, several stores
   #prefsOps = new Map(); // backendId -> tail promise serializing non-ephemeral backend prefs preservation
   #disposed = false;
@@ -906,7 +912,9 @@ export class AgentHub {
     if (!this.#gateway) {
       const slugOf = gwModule.backendSlugFor ?? channelHomeSlug;
       this.#gateway = gwModule.createChannelGateway({
-        resolveRoute: slug => this.#resolveGatewayRoute(slug, slugOf),
+        // A pool channel becomes one candidate per ChatGPT account; other routes pass through.
+        resolveRoute: (slug, context) => this.#expandPoolRoute(this.#resolveGatewayRoute(slug, slugOf), context),
+        observe: event => this.#poolRouter?.observe(event),
         log: this.#debug,
       });
     }
@@ -945,6 +953,49 @@ export class AgentHub {
       };
     }
     return null;
+  }
+
+  #getCodexAccounts(module) {
+    return this.#codexAccounts ??= new CodexAccounts({ module, dataRoot: this.#dataRoot, debug: this.#debug });
+  }
+
+  #getPoolRouter() {
+    return this.#poolRouter ??= new CodexPoolRouter({ accounts: this.#getCodexAccounts(this.#vendor) });
+  }
+
+  /** Gateway route for a request: pool channels expand into per-account candidates (may throw pool-empty). */
+  #expandPoolRoute(route, context) {
+    if (!route?.channel?.pool) return route;
+    return this.#getPoolRouter().expand(route, context);
+  }
+
+  /** Runs one account-registry operation once the vendored credential store is loaded. */
+  async #accountOp(run) {
+    const { module } = await this.#backends();
+    return run(this.#getCodexAccounts(module));
+  }
+
+  /** ChatGPT accounts of the pool, with plan and last quota snapshot; never a token. */
+  codexAccounts() {
+    return this.#accountOp(accounts => accounts.list());
+  }
+
+  /** Imports accounts from a Codex auth.json, a CLIProxyAPI/cockpit export, or a list of either. */
+  codexAccountImport(data) {
+    return this.#accountOp(accounts => accounts.import(data));
+  }
+
+  codexAccountUpdate(id, patch) {
+    return this.#accountOp(accounts => accounts.update(id, patch));
+  }
+
+  codexAccountRemove(id) {
+    return this.#accountOp(accounts => accounts.remove(id));
+  }
+
+  /** Refreshes tokens when due and reads quota for one account, or for every enabled one without an id. */
+  codexAccountRefresh(id) {
+    return this.#accountOp(accounts => accounts.refresh(id));
   }
 
   gatewayStatus() {
@@ -1972,6 +2023,8 @@ export class AgentHub {
 
   async dispose() {
     this.#disposed = true;
+    // Header-driven quota updates are written lazily; keep the last ones.
+    try { this.#codexAccounts?.flush(); } catch {}
     this.#pinnedGatewayRoutes.clear();
     this.#notifySlot();
     this.#detectPending.clear();

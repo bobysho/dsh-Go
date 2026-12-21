@@ -447,6 +447,9 @@ export function createChannelGateway({
   log,
   fetchImpl = globalThis.fetch,
   ttfbTimeoutMs = DEFAULT_TTFB_TIMEOUT_MS,
+  // Optional feedback hook, called once per upstream inference response with
+  // { backendKey, channel, status, headers } (the account pool reads quota and 401s from it).
+  observe,
 } = {}) {
   let server = null;
   let starting = null;
@@ -501,6 +504,12 @@ export function createChannelGateway({
     } else if (remappedModelsByBackend.get(backendKey)?.channelId !== curId) {
       remappedModelsByBackend.delete(backendKey);
     }
+  };
+
+  /** Hands one upstream response to the observer; observer errors never affect the request. */
+  const notifyObserver = (backendKey, channel, upRes) => {
+    if (typeof observe !== 'function') return;
+    try { observe({ backendKey, channel, status: upRes.status, headers: upRes.headers }); } catch {}
   };
 
   const safeLog = (msg, meta) => {
@@ -598,6 +607,12 @@ export function createChannelGateway({
 
   async function handleModelsRequest(req, res, parsed, route, downstreamSignal) {
     const backendKey = route.backendId || parsed.slug;
+    if (route.channel?.poolAccountId) {
+      // A pool account's upstream lists models in the ChatGPT catalog format; serve the pool's configured list.
+      const configured = Array.isArray(route.channel.models) ? route.channel.models : [];
+      sendJson(res, 200, formatModelList(parsed.protocol, configured, route.channel.name));
+      return;
+    }
     const candidates = selectCandidates(backendKey, [
       { channel: route.channel, token: route.token },
       ...(route.fallbacks ?? []),
@@ -837,6 +852,7 @@ export function createChannelGateway({
           if (i + 1 < candidates.length) stat.failovers += 1;
           break;
         }
+        notifyObserver(backendKey, cand.channel, upRes);
 
         if (!upRes.ok) {
           let errText = '';
@@ -1129,7 +1145,7 @@ export function createChannelGateway({
         return sendJson(res, 404, { error: { type: 'not_found', message: 'unsupported gateway endpoint' } });
       }
 
-      route = typeof resolveRoute === 'function' ? await resolveRoute(parsed.slug) : null;
+      route = typeof resolveRoute === 'function' ? await resolveRoute(parsed.slug, { headers: req.headers }) : null;
       if (!route || !route.channel) {
         return sendJson(res, 404, { error: { type: 'route_not_found', message: `no active route for ${parsed.slug}` } });
       }
@@ -1160,6 +1176,9 @@ export function createChannelGateway({
       if (downstreamAbort?.signal.aborted) return;
       if (err instanceof TranslateError) {
         sendJson(res, err.status, formatProtocolError(parsed?.protocol, err.status, err.code, err.message));
+      } else if (err?.code === 'pool-empty') {
+        // Every account of the pool is disabled, needs sign-in, or failed to refresh.
+        sendJson(res, 503, formatProtocolError(parsed?.protocol, 503, 'pool_empty', err.message));
       } else {
         const msg = redactSecrets(err?.message || 'internal gateway error', allSecretsOf(route));
         safeLog('gateway unhandled request error', { slug: parsed?.slug ?? null, error: msg });

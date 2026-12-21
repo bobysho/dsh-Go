@@ -259,6 +259,7 @@ class ModelChannel {
     this.extraEnv = const {},
     this.transport = 'gateway',
     this.fallbackIds = const [],
+    this.pool,
     bool? hasKey,
   }) : hasKey = hasKey ?? (keyTail != null && keyTail != '');
 
@@ -283,6 +284,7 @@ class ModelChannel {
       // Older Hosts and legacy direct channels omit `transport`.
       transport: _nonEmptyString(map['transport']) ?? 'direct',
       fallbackIds: asStringList(map['fallbackIds']),
+      pool: map['pool'] == null ? null : ModelChannelPool.fromJson(map['pool']),
       hasKey: asBool(map['hasKey']) ?? (keyTail != null && keyTail.isNotEmpty),
     );
   }
@@ -318,6 +320,10 @@ class ModelChannel {
   /// `gateway` (Host loopback proxy) or `direct` (direct CLI config/env).
   final String transport;
   final List<String> fallbackIds;
+
+  /// Set when this channel is a ChatGPT account pool rather than one API key: its upstream is the
+  /// ChatGPT Codex backend, reached through the gateway only, and [keyTail] is the pool's own key.
+  final ModelChannelPool? pool;
   final bool hasKey;
 }
 

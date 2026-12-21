@@ -8162,6 +8162,169 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get codexPoolTitle => 'Grupo de cuentas de ChatGPT';
+
+  @override
+  String get codexPoolSubtitle =>
+      'Usa cuentas de ChatGPT en lugar de una clave API y deja que Codex reparta el uso entre ellas';
+
+  @override
+  String get codexPoolEntryHint => 'Gestiona cuentas y agrúpalas para Codex';
+
+  @override
+  String codexPoolCount(int count) {
+    return 'Cuentas: $count';
+  }
+
+  @override
+  String get codexPoolAccounts => 'Cuentas';
+
+  @override
+  String get codexPoolEmpty =>
+      'Aún no hay cuentas. Importa un JSON exportado de cockpit / CLIProxyAPI o un auth.json de Codex.';
+
+  @override
+  String get codexPoolImportFile => 'Importar desde archivo';
+
+  @override
+  String get codexPoolImportPaste => 'Pegar JSON para importar';
+
+  @override
+  String get codexPoolImportHint => 'Pega el JSON de las cuentas';
+
+  @override
+  String codexPoolImported(int added, int updated) {
+    return '$added añadidas, $updated actualizadas';
+  }
+
+  @override
+  String codexPoolImportFailed(String reason) {
+    return 'No se pudo importar: $reason';
+  }
+
+  @override
+  String codexPoolActionFailed(String reason) {
+    return 'No funcionó: $reason';
+  }
+
+  @override
+  String get codexPoolRefreshAll => 'Actualizar todas las cuotas';
+
+  @override
+  String get codexPoolRefresh => 'Actualizar cuota';
+
+  @override
+  String get codexPoolDisable => 'Desactivar';
+
+  @override
+  String get codexPoolEnable => 'Activar';
+
+  @override
+  String get codexPoolNote => 'Nota';
+
+  @override
+  String get codexPoolRemove => 'Eliminar cuenta';
+
+  @override
+  String codexPoolRemoveTitle(String email) {
+    return '¿Eliminar $email?';
+  }
+
+  @override
+  String get codexPoolRemoveBody =>
+      'La cuenta y su inicio de sesión se borran del host y ningún grupo vuelve a usarla.';
+
+  @override
+  String get codexPoolStateOk => 'Disponible';
+
+  @override
+  String get codexPoolStateDisabled => 'Desactivada';
+
+  @override
+  String get codexPoolStateReauth => 'Vuelve a iniciar sesión';
+
+  @override
+  String codexPoolReauthReason(String reason) {
+    return 'Vuelve a iniciar sesión ($reason)';
+  }
+
+  @override
+  String codexPoolUsed(int percent) {
+    return '$percent% usado';
+  }
+
+  @override
+  String codexPoolResetAt(String when) {
+    return 'Se restablece $when';
+  }
+
+  @override
+  String get codexPoolQuotaUnknown => 'Cuota aún sin leer';
+
+  @override
+  String codexPoolWindowHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String codexPoolWindowDays(int days) {
+    return '$days días';
+  }
+
+  @override
+  String get codexPoolWindowWeek => 'Semanal';
+
+  @override
+  String get codexPoolChannels => 'Canales de grupo';
+
+  @override
+  String get codexPoolChannelsHint =>
+      'Dáselo a Codex en Canales de modelo; los chats nuevos se reparten entre las cuentas.';
+
+  @override
+  String get codexPoolCreate => 'Nuevo canal de grupo';
+
+  @override
+  String get codexPoolEdit => 'Canal de grupo';
+
+  @override
+  String get codexPoolTag => 'Grupo';
+
+  @override
+  String get codexPoolName => 'Nombre';
+
+  @override
+  String get codexPoolDefaultName => 'Grupo ChatGPT';
+
+  @override
+  String get codexPoolModels => 'Modelos';
+
+  @override
+  String get codexPoolModelsHint =>
+      'Separados por comas, p. ej. gpt-5.6-luna. Las cuentas Free solo pueden usar algunos modelos.';
+
+  @override
+  String get codexPoolStrategy => 'Reparto';
+
+  @override
+  String get codexPoolStrategyAuto => 'Primero la que tiene más cuota';
+
+  @override
+  String get codexPoolStrategyRoundRobin => 'Por turnos';
+
+  @override
+  String get codexPoolStrategyOrdered => 'En orden; la siguiente si la primera no puede';
+
+  @override
+  String get codexPoolUseAll => 'Todas las cuentas activas';
+
+  @override
+  String get codexPoolMembers => 'Cuentas del grupo';
+
+  @override
+  String get codexPoolNeedModel => 'Añade al menos un modelo';
+
+  @override
   String get commonCancel => 'Cancelar';
 
   @override

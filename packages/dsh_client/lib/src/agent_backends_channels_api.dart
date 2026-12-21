@@ -21,6 +21,8 @@ extension AgentChannelModelChannelsApi on AgentChannel {
     Map<String, String>? extraEnv,
     String? transport,
     List<String>? fallbackIds,
+    // A ChatGPT account pool: the Host fixes endpoints and transport, and makes the key itself.
+    ModelChannelPool? pool,
   }) async => ModelChannel.fromJson(
     asMapOrEmpty(
       await request('channel-save', {
@@ -37,6 +39,7 @@ extension AgentChannelModelChannelsApi on AgentChannel {
         'extraEnv': ?extraEnv,
         'transport': ?transport,
         'fallbackIds': ?fallbackIds,
+        'pool': ?pool?.toJson(),
       }, timeout: const Duration(minutes: 2)),
     )['channel'],
   );

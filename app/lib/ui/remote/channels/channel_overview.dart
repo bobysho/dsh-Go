@@ -28,6 +28,7 @@ import '../../features/feature_widgets.dart';
 import '../../providers/provider_widgets.dart' show Monogram, ProviderDot;
 import '../../providers/providers_page.dart';
 import '../../theme/app_icons.dart';
+import '../accounts/codex_accounts_page.dart';
 import '../agent_settings_page.dart';
 import 'channel_bits.dart';
 import 'channel_gateway.dart';
@@ -61,6 +62,7 @@ class ChannelOverview extends ConsumerWidget {
                   leading: Monogram(channel.name),
                   title: channel.name,
                   badge: ChannelTags([
+                    if (channel.pool != null) ChannelTag(l10n.codexPoolTag, accent: true),
                     ChannelTag(channelTransportLabel(l10n, channel.transport)),
                     if (channel.endpoints.length > 1) ChannelTag(l10n.channelProtocolCount(channel.endpoints.length)),
                   ]),
@@ -79,6 +81,20 @@ class ChannelOverview extends ConsumerWidget {
               subtitleMaxLines: 2,
               chevron: false,
               onTap: () => unawaited(openChannelForm(context, ref, all)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        // ChatGPT accounts used instead of an API key, pooled for Codex (their own page).
+        ListPageCard(
+          children: [
+            ListPageRow(
+              key: const ValueKey('channel-codex-pool'),
+              icon: AppIcons.account,
+              title: l10n.codexPoolTitle,
+              subtitle: l10n.codexPoolEntryHint,
+              chevron: true,
+              onTap: () => push(CodexAccountsPage.route()),
             ),
           ],
         ),

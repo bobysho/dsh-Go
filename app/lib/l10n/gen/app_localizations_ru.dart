@@ -8511,6 +8511,167 @@ class L10nRu extends L10n {
   }
 
   @override
+  String get codexPoolTitle => 'Пул аккаунтов ChatGPT';
+
+  @override
+  String get codexPoolSubtitle => 'Аккаунты ChatGPT вместо API-ключа: Codex распределяет нагрузку между ними';
+
+  @override
+  String get codexPoolEntryHint => 'Управлять аккаунтами и собрать пул для Codex';
+
+  @override
+  String codexPoolCount(int count) {
+    return 'Аккаунтов: $count';
+  }
+
+  @override
+  String get codexPoolAccounts => 'Аккаунты';
+
+  @override
+  String get codexPoolEmpty =>
+      'Аккаунтов пока нет. Импортируйте JSON-экспорт cockpit / CLIProxyAPI или auth.json из Codex.';
+
+  @override
+  String get codexPoolImportFile => 'Импорт из файла';
+
+  @override
+  String get codexPoolImportPaste => 'Вставить JSON';
+
+  @override
+  String get codexPoolImportHint => 'Вставьте JSON аккаунтов';
+
+  @override
+  String codexPoolImported(int added, int updated) {
+    return 'Добавлено: $added, обновлено: $updated';
+  }
+
+  @override
+  String codexPoolImportFailed(String reason) {
+    return 'Не удалось импортировать: $reason';
+  }
+
+  @override
+  String codexPoolActionFailed(String reason) {
+    return 'Не получилось: $reason';
+  }
+
+  @override
+  String get codexPoolRefreshAll => 'Обновить все лимиты';
+
+  @override
+  String get codexPoolRefresh => 'Обновить лимит';
+
+  @override
+  String get codexPoolDisable => 'Отключить';
+
+  @override
+  String get codexPoolEnable => 'Включить';
+
+  @override
+  String get codexPoolNote => 'Заметка';
+
+  @override
+  String get codexPoolRemove => 'Удалить аккаунт';
+
+  @override
+  String codexPoolRemoveTitle(String email) {
+    return 'Удалить $email?';
+  }
+
+  @override
+  String get codexPoolRemoveBody => 'Аккаунт и его вход будут удалены с хоста, пулы больше не будут его использовать.';
+
+  @override
+  String get codexPoolStateOk => 'Доступен';
+
+  @override
+  String get codexPoolStateDisabled => 'Отключён';
+
+  @override
+  String get codexPoolStateReauth => 'Нужно войти снова';
+
+  @override
+  String codexPoolReauthReason(String reason) {
+    return 'Нужно войти снова ($reason)';
+  }
+
+  @override
+  String codexPoolUsed(int percent) {
+    return 'Использовано $percent%';
+  }
+
+  @override
+  String codexPoolResetAt(String when) {
+    return 'Сброс $when';
+  }
+
+  @override
+  String get codexPoolQuotaUnknown => 'Лимит ещё не прочитан';
+
+  @override
+  String codexPoolWindowHours(int hours) {
+    return '$hours ч';
+  }
+
+  @override
+  String codexPoolWindowDays(int days) {
+    return '$days дн.';
+  }
+
+  @override
+  String get codexPoolWindowWeek => 'Неделя';
+
+  @override
+  String get codexPoolChannels => 'Каналы-пулы';
+
+  @override
+  String get codexPoolChannelsHint =>
+      'Передайте пул Codex в «Каналах моделей»: новые чаты распределяются между аккаунтами.';
+
+  @override
+  String get codexPoolCreate => 'Новый канал-пул';
+
+  @override
+  String get codexPoolEdit => 'Канал-пул';
+
+  @override
+  String get codexPoolTag => 'Пул';
+
+  @override
+  String get codexPoolName => 'Название';
+
+  @override
+  String get codexPoolDefaultName => 'Пул ChatGPT';
+
+  @override
+  String get codexPoolModels => 'Модели';
+
+  @override
+  String get codexPoolModelsHint =>
+      'Через запятую, например gpt-5.6-luna. Бесплатным аккаунтам доступны не все модели.';
+
+  @override
+  String get codexPoolStrategy => 'Распределение';
+
+  @override
+  String get codexPoolStrategyAuto => 'Сначала с наибольшим остатком';
+
+  @override
+  String get codexPoolStrategyRoundRobin => 'По очереди';
+
+  @override
+  String get codexPoolStrategyOrdered => 'По порядку; следующий, если первый недоступен';
+
+  @override
+  String get codexPoolUseAll => 'Все включённые аккаунты';
+
+  @override
+  String get codexPoolMembers => 'Аккаунты в пуле';
+
+  @override
+  String get codexPoolNeedModel => 'Укажите хотя бы одну модель';
+
+  @override
   String get commonCancel => 'Отмена';
 
   @override

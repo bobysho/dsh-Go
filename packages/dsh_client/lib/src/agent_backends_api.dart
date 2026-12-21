@@ -32,6 +32,7 @@ import 'peer_message.dart';
 import 'hive/room.dart';
 import 'session_api.dart';
 
+part 'agent_backends_accounts_api.dart';
 part 'agent_backends_channels_api.dart';
 part 'agent_backends_feeds.dart';
 part 'agent_backends_remote.dart';

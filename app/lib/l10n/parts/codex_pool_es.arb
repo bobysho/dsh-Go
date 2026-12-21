@@ -1,0 +1,121 @@
+{
+  "codexPoolTitle": "Grupo de cuentas de ChatGPT",
+  "codexPoolSubtitle": "Usa cuentas de ChatGPT en lugar de una clave API y deja que Codex reparta el uso entre ellas",
+  "codexPoolEntryHint": "Gestiona cuentas y agrúpalas para Codex",
+  "codexPoolCount": "Cuentas: {count}",
+  "@codexPoolCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolAccounts": "Cuentas",
+  "codexPoolEmpty": "Aún no hay cuentas. Importa un JSON exportado de cockpit / CLIProxyAPI o un auth.json de Codex.",
+  "codexPoolImportFile": "Importar desde archivo",
+  "codexPoolImportPaste": "Pegar JSON para importar",
+  "codexPoolImportHint": "Pega el JSON de las cuentas",
+  "codexPoolImported": "{added} añadidas, {updated} actualizadas",
+  "@codexPoolImported": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolImportFailed": "No se pudo importar: {reason}",
+  "@codexPoolImportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolActionFailed": "No funcionó: {reason}",
+  "@codexPoolActionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolRefreshAll": "Actualizar todas las cuotas",
+  "codexPoolRefresh": "Actualizar cuota",
+  "codexPoolDisable": "Desactivar",
+  "codexPoolEnable": "Activar",
+  "codexPoolNote": "Nota",
+  "codexPoolRemove": "Eliminar cuenta",
+  "codexPoolRemoveTitle": "¿Eliminar {email}?",
+  "@codexPoolRemoveTitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolRemoveBody": "La cuenta y su inicio de sesión se borran del host y ningún grupo vuelve a usarla.",
+  "codexPoolStateOk": "Disponible",
+  "codexPoolStateDisabled": "Desactivada",
+  "codexPoolStateReauth": "Vuelve a iniciar sesión",
+  "codexPoolReauthReason": "Vuelve a iniciar sesión ({reason})",
+  "@codexPoolReauthReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolUsed": "{percent}% usado",
+  "@codexPoolUsed": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolResetAt": "Se restablece {when}",
+  "@codexPoolResetAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolQuotaUnknown": "Cuota aún sin leer",
+  "codexPoolWindowHours": "{hours} h",
+  "@codexPoolWindowHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolWindowDays": "{days} días",
+  "@codexPoolWindowDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolWindowWeek": "Semanal",
+  "codexPoolChannels": "Canales de grupo",
+  "codexPoolChannelsHint": "Dáselo a Codex en Canales de modelo; los chats nuevos se reparten entre las cuentas.",
+  "codexPoolCreate": "Nuevo canal de grupo",
+  "codexPoolEdit": "Canal de grupo",
+  "codexPoolTag": "Grupo",
+  "codexPoolName": "Nombre",
+  "codexPoolDefaultName": "Grupo ChatGPT",
+  "codexPoolModels": "Modelos",
+  "codexPoolModelsHint": "Separados por comas, p. ej. gpt-5.6-luna. Las cuentas Free solo pueden usar algunos modelos.",
+  "codexPoolStrategy": "Reparto",
+  "codexPoolStrategyAuto": "Primero la que tiene más cuota",
+  "codexPoolStrategyRoundRobin": "Por turnos",
+  "codexPoolStrategyOrdered": "En orden; la siguiente si la primera no puede",
+  "codexPoolUseAll": "Todas las cuentas activas",
+  "codexPoolMembers": "Cuentas del grupo",
+  "codexPoolNeedModel": "Añade al menos un modelo"
+}

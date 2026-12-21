@@ -8061,6 +8061,165 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get codexPoolTitle => 'ChatGPT account pool';
+
+  @override
+  String get codexPoolSubtitle => 'Use ChatGPT accounts instead of an API key, and let Codex spread usage across them';
+
+  @override
+  String get codexPoolEntryHint => 'Manage accounts and pool them for Codex';
+
+  @override
+  String codexPoolCount(int count) {
+    return 'Accounts: $count';
+  }
+
+  @override
+  String get codexPoolAccounts => 'Accounts';
+
+  @override
+  String get codexPoolEmpty => 'No accounts yet. Import a cockpit / CLIProxyAPI JSON export or a Codex auth.json.';
+
+  @override
+  String get codexPoolImportFile => 'Import from file';
+
+  @override
+  String get codexPoolImportPaste => 'Paste JSON to import';
+
+  @override
+  String get codexPoolImportHint => 'Paste account JSON';
+
+  @override
+  String codexPoolImported(int added, int updated) {
+    return '$added added, $updated updated';
+  }
+
+  @override
+  String codexPoolImportFailed(String reason) {
+    return 'Import failed: $reason';
+  }
+
+  @override
+  String codexPoolActionFailed(String reason) {
+    return 'That did not work: $reason';
+  }
+
+  @override
+  String get codexPoolRefreshAll => 'Refresh all quotas';
+
+  @override
+  String get codexPoolRefresh => 'Refresh quota';
+
+  @override
+  String get codexPoolDisable => 'Disable';
+
+  @override
+  String get codexPoolEnable => 'Enable';
+
+  @override
+  String get codexPoolNote => 'Note';
+
+  @override
+  String get codexPoolRemove => 'Remove account';
+
+  @override
+  String codexPoolRemoveTitle(String email) {
+    return 'Remove $email?';
+  }
+
+  @override
+  String get codexPoolRemoveBody => 'The account and its sign-in are deleted from the host, and no pool uses it again.';
+
+  @override
+  String get codexPoolStateOk => 'Ready';
+
+  @override
+  String get codexPoolStateDisabled => 'Disabled';
+
+  @override
+  String get codexPoolStateReauth => 'Sign in again';
+
+  @override
+  String codexPoolReauthReason(String reason) {
+    return 'Sign in again ($reason)';
+  }
+
+  @override
+  String codexPoolUsed(int percent) {
+    return '$percent% used';
+  }
+
+  @override
+  String codexPoolResetAt(String when) {
+    return 'Resets $when';
+  }
+
+  @override
+  String get codexPoolQuotaUnknown => 'Quota not read yet';
+
+  @override
+  String codexPoolWindowHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String codexPoolWindowDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get codexPoolWindowWeek => 'Weekly';
+
+  @override
+  String get codexPoolChannels => 'Pool channels';
+
+  @override
+  String get codexPoolChannelsHint =>
+      'Give one to Codex under Model channels; new chats are spread across the accounts.';
+
+  @override
+  String get codexPoolCreate => 'New pool channel';
+
+  @override
+  String get codexPoolEdit => 'Pool channel';
+
+  @override
+  String get codexPoolTag => 'Pool';
+
+  @override
+  String get codexPoolName => 'Name';
+
+  @override
+  String get codexPoolDefaultName => 'ChatGPT pool';
+
+  @override
+  String get codexPoolModels => 'Models';
+
+  @override
+  String get codexPoolModelsHint => 'Comma-separated, e.g. gpt-5.6-luna. Free accounts can use only some models.';
+
+  @override
+  String get codexPoolStrategy => 'How requests are spread';
+
+  @override
+  String get codexPoolStrategyAuto => 'Most quota left first';
+
+  @override
+  String get codexPoolStrategyRoundRobin => 'Take turns';
+
+  @override
+  String get codexPoolStrategyOrdered => 'In order; the next one when the first cannot serve';
+
+  @override
+  String get codexPoolUseAll => 'Every enabled account';
+
+  @override
+  String get codexPoolMembers => 'Accounts in the pool';
+
+  @override
+  String get codexPoolNeedModel => 'Add at least one model';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override

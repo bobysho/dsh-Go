@@ -1,0 +1,121 @@
+{
+  "codexPoolTitle": "Пул аккаунтов ChatGPT",
+  "codexPoolSubtitle": "Аккаунты ChatGPT вместо API-ключа: Codex распределяет нагрузку между ними",
+  "codexPoolEntryHint": "Управлять аккаунтами и собрать пул для Codex",
+  "codexPoolCount": "Аккаунтов: {count}",
+  "@codexPoolCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolAccounts": "Аккаунты",
+  "codexPoolEmpty": "Аккаунтов пока нет. Импортируйте JSON-экспорт cockpit / CLIProxyAPI или auth.json из Codex.",
+  "codexPoolImportFile": "Импорт из файла",
+  "codexPoolImportPaste": "Вставить JSON",
+  "codexPoolImportHint": "Вставьте JSON аккаунтов",
+  "codexPoolImported": "Добавлено: {added}, обновлено: {updated}",
+  "@codexPoolImported": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "updated": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolImportFailed": "Не удалось импортировать: {reason}",
+  "@codexPoolImportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolActionFailed": "Не получилось: {reason}",
+  "@codexPoolActionFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolRefreshAll": "Обновить все лимиты",
+  "codexPoolRefresh": "Обновить лимит",
+  "codexPoolDisable": "Отключить",
+  "codexPoolEnable": "Включить",
+  "codexPoolNote": "Заметка",
+  "codexPoolRemove": "Удалить аккаунт",
+  "codexPoolRemoveTitle": "Удалить {email}?",
+  "@codexPoolRemoveTitle": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolRemoveBody": "Аккаунт и его вход будут удалены с хоста, пулы больше не будут его использовать.",
+  "codexPoolStateOk": "Доступен",
+  "codexPoolStateDisabled": "Отключён",
+  "codexPoolStateReauth": "Нужно войти снова",
+  "codexPoolReauthReason": "Нужно войти снова ({reason})",
+  "@codexPoolReauthReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolUsed": "Использовано {percent}%",
+  "@codexPoolUsed": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolResetAt": "Сброс {when}",
+  "@codexPoolResetAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "codexPoolQuotaUnknown": "Лимит ещё не прочитан",
+  "codexPoolWindowHours": "{hours} ч",
+  "@codexPoolWindowHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolWindowDays": "{days} дн.",
+  "@codexPoolWindowDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "codexPoolWindowWeek": "Неделя",
+  "codexPoolChannels": "Каналы-пулы",
+  "codexPoolChannelsHint": "Передайте пул Codex в «Каналах моделей»: новые чаты распределяются между аккаунтами.",
+  "codexPoolCreate": "Новый канал-пул",
+  "codexPoolEdit": "Канал-пул",
+  "codexPoolTag": "Пул",
+  "codexPoolName": "Название",
+  "codexPoolDefaultName": "Пул ChatGPT",
+  "codexPoolModels": "Модели",
+  "codexPoolModelsHint": "Через запятую, например gpt-5.6-luna. Бесплатным аккаунтам доступны не все модели.",
+  "codexPoolStrategy": "Распределение",
+  "codexPoolStrategyAuto": "Сначала с наибольшим остатком",
+  "codexPoolStrategyRoundRobin": "По очереди",
+  "codexPoolStrategyOrdered": "По порядку; следующий, если первый недоступен",
+  "codexPoolUseAll": "Все включённые аккаунты",
+  "codexPoolMembers": "Аккаунты в пуле",
+  "codexPoolNeedModel": "Укажите хотя бы одну модель"
+}
