@@ -235,15 +235,20 @@ jobs:
             app/ios/Engine/build/iphonesimulator/DshRequireBuiltin.framework
 
       - name: Install the iSH build tools
+        # Homebrew falling back to a source build of LLVM would eat the whole job: stop early.
+        timeout-minutes: 10
         run: |
-          # Homebrew ships ld.lld in its own formula now, not with llvm.
-          brew install llvm lld
+          # Homebrew ships ld.lld in its own formula now, not with llvm. Current llvm has no
+          # bottle for Intel macOS, so this uses the image's own llvm@20 and the matching lld,
+          # whose Intel bottle (built on Sonoma) also runs here.
+          brew list --versions llvm@20
+          brew install --force-bottle lld@20
           python3 -m venv "$RUNNER_TEMP/ish-tools"
           "$RUNNER_TEMP/ish-tools/bin/pip" install meson==1.7.2 ninja==1.11.1.4
           echo "$RUNNER_TEMP/ish-tools/bin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
-          PATH="$(brew --prefix lld)/bin:$PATH" ld.lld --version
+          echo "$(brew --prefix llvm@20)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix lld@20)/bin" >> "$GITHUB_PATH"
+          PATH="$(brew --prefix lld@20)/bin:$PATH" ld.lld --version
 
       - name: Identify the pinned iSH build inputs
         id: ish-inputs
