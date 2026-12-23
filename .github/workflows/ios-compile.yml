@@ -139,19 +139,19 @@ jobs:
         run: bash ../tooling/ios/build.sh --release --no-codesign
 
   engine:
-    # Temporary packaging branch: macos-26 runners kept failing to be acquired, so the
-    # archive is built on macos-15 instead. Not meant to be merged.
-    runs-on: macos-15
+    # Temporary packaging branch: arm64 macOS runners kept failing to be acquired, so the
+    # archive is built on an Intel one instead. Not meant to be merged.
+    runs-on: macos-26-intel
     timeout-minutes: 120
     defaults:
       run:
         shell: bash
     env:
-      # 26.3 is the newest Xcode on the macos-15 image; 26.6 exists only on macos-26.
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       DSH_IOS_ENGINE_WORK: ${{ github.workspace }}/../engine-work
       FLUTTER_VERSION: 3.47.7
-      FLUTTER_SHA256: dd9da574c3168460550117eb0e8dd0313ae934fabf64a82a6d557fff5fd1422e
+      # The x64 build of the same Flutter release, as listed in releases_macos.json.
+      FLUTTER_SHA256: 17d39b000a5d0681e3f7b61a105a36f6f31dd41ab9073f625fd466f38035f901
     steps:
       - name: Reject conflicting dispatch modes
         if: ${{ inputs.regression_only && inputs.archive_only }}
@@ -454,7 +454,7 @@ jobs:
         id: install-flutter
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && steps.flutter-sdk.outputs.cache-hit != 'true' }}
         run: |
-          archive="flutter_macos_arm64_${FLUTTER_VERSION}-stable.zip"
+          archive="flutter_macos_${FLUTTER_VERSION}-stable.zip"
           curl -fsSL -o "$RUNNER_TEMP/$archive" "https://storage.googleapis.com/flutter_infra_release/releases/stable/macos/$archive"
           echo "$FLUTTER_SHA256  $RUNNER_TEMP/$archive" | shasum -a 256 -c -
           mkdir -p ~/flutter-ios-sdk
