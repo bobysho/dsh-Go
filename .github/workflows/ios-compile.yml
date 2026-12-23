@@ -139,13 +139,16 @@ jobs:
         run: bash ../tooling/ios/build.sh --release --no-codesign
 
   engine:
-    runs-on: macos-26
+    # Temporary packaging branch: macos-26 runners kept failing to be acquired, so the
+    # archive is built on macos-15 instead. Not meant to be merged.
+    runs-on: macos-15
     timeout-minutes: 120
     defaults:
       run:
         shell: bash
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      # 26.3 is the newest Xcode on the macos-15 image; 26.6 exists only on macos-26.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       DSH_IOS_ENGINE_WORK: ${{ github.workspace }}/../engine-work
       FLUTTER_VERSION: 3.47.7
       FLUTTER_SHA256: dd9da574c3168460550117eb0e8dd0313ae934fabf64a82a6d557fff5fd1422e
